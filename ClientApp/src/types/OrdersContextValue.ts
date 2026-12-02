@@ -5,7 +5,7 @@ export type OrdersContextValue = {
   loading: boolean;
   error: string | null;
   addOrder: (order: Order) => void;
-  saveShare: (orderId: number, username: string, grams: number) => void;
+  saveShare: (orderId: number, username: string, grams: number) => Promise<void>;
   updateOrder: (order: Order) => void;
   removeOrder: (id: number) => void;
 };

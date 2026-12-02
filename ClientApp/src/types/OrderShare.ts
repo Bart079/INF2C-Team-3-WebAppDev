@@ -1,4 +1,5 @@
-export type OrderShare = {
+import type { OrderShareResponse } from "./OrderShareResponse";
+
+export type OrderShare = OrderShareResponse & {
   username: string;
-  grams: number;
 };

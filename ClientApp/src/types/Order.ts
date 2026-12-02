@@ -8,5 +8,5 @@ export type Order = {
   totalGrams: number;
   closingDate: string | null;
   status: string;
-  shares?: OrderShare[];
+  shares: OrderShare[];
 };

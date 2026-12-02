@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { OrderShareForm } from "../types/OrderShareForm";
 
@@ -7,19 +7,34 @@ export function OrderShareForm({ currentGrams, onSave }: OrderShareForm) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
+
+    setError("");
+    setSaved(false);
     const amount = Number(grams);
 
-    if (!grams.trim() || !Number.isInteger(amount) || amount <= 0) {
-      setError("Enter a positive whole number of grams.");
-      setSaved(false);
+    if (!grams.trim() || !Number.isInteger(amount) || amount <= 0 || amount > 2147483647) {
+      setError("Enter a positive whole number of grams within the allowed range.");
       return;
     }
 
-    onSave(amount);
-    setError("");
-    setSaved(true);
+    submittingRef.current = true;
+    setSubmitting(true);
+
+    try {
+      await onSave(amount);
+      setSaved(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save your share.");
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -33,6 +48,8 @@ export function OrderShareForm({ currentGrams, onSave }: OrderShareForm) {
           type="number"
           min="1"
           step="1"
+          max="2147483647"
+          disabled={submitting}
           value={grams}
           onChange={event => {
             setGrams(event.target.value);
@@ -42,8 +59,10 @@ export function OrderShareForm({ currentGrams, onSave }: OrderShareForm) {
           required
         />
         {error && <p role="alert" className="form_error">{error}</p>}
-        {saved && <p role="status">Share updated (until refresh).</p>}
-        <button type="submit">{currentGrams > 0 ? "Update Share" : "Join Order"}</button>
+        {saved && <p role="status">Share saved successfully.</p>}
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Saving..." : currentGrams > 0 ? "Update Share" : "Join Order"}
+        </button>
       </form>
     </section>
   );

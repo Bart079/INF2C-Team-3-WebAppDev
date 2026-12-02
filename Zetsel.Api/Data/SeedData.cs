@@ -31,7 +31,13 @@ public static class SeedData
         {
             new Member { Username = "Bart", IsCommittee = true },
             new Member { Username = "Jade", IsCommittee = false },
-            new Member { Username = "Tabitha", IsCommittee = false }
+            new Member { Username = "Tabitha", IsCommittee = false },
+            // De bestaande mock-login accounts moeten ook in de database bestaan.
+            new Member { Username = "lid1", IsCommittee = false },
+            new Member { Username = "lid2", IsCommittee = false },
+            new Member { Username = "commissielid1", IsCommittee = true },
+            new Member { Username = "commissielid2", IsCommittee = true },
+            new Member { Username = "commissielid3", IsCommittee = true }
         };
 
         foreach (var member in testMembers)
