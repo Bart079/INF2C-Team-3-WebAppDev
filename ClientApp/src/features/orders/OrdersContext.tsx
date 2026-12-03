@@ -71,6 +71,30 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function deleteShare(orderId: number, username: string) {
+    const member = await membersApi.getByUsername(username);
+    const order = await groupOrdersApi.getById(orderId);
+    updateOrder(order);
+
+    if (order.status !== "Open") {
+      throw new Error("Only shares of open group orders can be deleted.");
+    }
+
+    const existingShare = order.shares.find(share => share.memberId === member.id);
+    if (!existingShare) {
+      throw new Error("You do not have a share in this group order.");
+    }
+
+    await orderSharesApi.remove(existingShare.id);
+
+    try {
+      const updatedOrder = await groupOrdersApi.getById(orderId);
+      updateOrder(updatedOrder);
+    } catch {
+      throw new Error("Share deleted, but the order could not be refreshed. Reload the page to see the latest data.");
+    }
+  }
+
   return (
     <OrdersContext.Provider
       value={{
@@ -80,7 +104,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         addOrder,
         updateOrder,
         removeOrder,
-        saveShare
+        saveShare,
+        deleteShare
       }}
     >
       {children}

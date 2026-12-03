@@ -55,3 +55,13 @@ export async function update(
 
   return response.json() as Promise<OrderShareResponse>;
 }
+
+export async function remove(id: number): Promise<void> {
+  const response = await fetch(`${baseUrl}/api/ordershares/${id}`, {
+    method: "DELETE"
+  });
+
+  if (!response.ok) {
+    throw await errorFromResponse(response);
+  }
+}

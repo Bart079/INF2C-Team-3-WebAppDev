@@ -125,6 +125,14 @@
     align-self: flex-start;
 }
 
+.order_share_actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .order_actions {
   display: flex;
   flex-direction: column;

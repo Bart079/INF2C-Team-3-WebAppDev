@@ -17,6 +17,7 @@ export function OrderDetailPage() {
     loading,
     error,
     saveShare,
+    deleteShare,
     updateOrder,
     removeOrder
   } = useOrders();
@@ -111,6 +112,7 @@ export function OrderDetailPage() {
                   key={`${order.id}-${user.username}`}
                   currentGrams={ownShare}
                   onSave={grams => saveShare(order.id, user.username, grams)}
+                  onDelete={() => deleteShare(order.id, user.username)}
                 />
               ) : (
                 <aside className="order_share_card">
