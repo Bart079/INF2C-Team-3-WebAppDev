@@ -16,8 +16,8 @@ jobs:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-          USER_1: "tabitha.mulder"
-          USER_2: "bart_079"
+          USER_1: "890634964226420738"
+          USER_2: "449651647652691968"
         run: |
           jq -n \
             --arg title "$PR_TITLE" \
