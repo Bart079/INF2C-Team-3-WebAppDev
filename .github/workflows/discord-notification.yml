@@ -3,6 +3,7 @@ name: Discord Pull Request Notification
 on:
   pull_request:
     types: [opened]
+  workflow_dispatch:
 
 permissions: {}
 
@@ -14,8 +15,8 @@ jobs:
       - name: Send Discord notification
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_TITLE: ${{ github.event.pull_request.title || 'Test pull request' }}
+          PR_URL: ${{ github.event.pull_request.html_url || github.server_url }}
           USER_1: "890634964226420738"
           USER_2: "449651647652691968"
         run: |
@@ -27,7 +28,6 @@ jobs:
             '{
               content: ("<@" + $user1 + "> <@" + $user2 + ">\n[" + $title + "](" + $url + ")"),
               allowed_mentions: {
-                parse: [],
                 users: [$user1, $user2]
               },
               flags: 4
