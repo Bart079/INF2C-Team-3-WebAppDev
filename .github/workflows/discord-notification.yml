@@ -17,20 +17,19 @@ jobs:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           PR_TITLE: ${{ github.event.pull_request.title || 'Test pull request' }}
           PR_URL: ${{ github.event.pull_request.html_url || github.server_url }}
-          USER_1: "890634964226420738"
-          USER_2: "449651647652691968"
         run: |
           jq -n \
             --arg title "$PR_TITLE" \
             --arg url "$PR_URL" \
-            --arg user1 "$USER_1" \
-            --arg user2 "$USER_2" \
             '{
-              content: ("<@" + $user1 + "> <@" + $user2 + ">\n[" + $title + "](" + $url + ")"),
+              content: "<@890634964226420738> <@449651647652691968>",
               allowed_mentions: {
-                users: [$user1, $user2]
+                parse: ["users"]
               },
-              flags: 4
+              embeds: [{
+                title: $title,
+                url: $url
+              }]
             }' |
           curl --fail-with-body --silent --show-error \
             -H "Content-Type: application/json" \
