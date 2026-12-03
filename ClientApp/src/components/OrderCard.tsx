@@ -67,6 +67,21 @@ export function OrderCard({
         </div>
       )}
 
+      {detailed && (
+        <div>
+          <h4>Order Shares</h4>
+          {order.shares.length === 0 ? (
+            <p>No members have joined this order yet.</p>
+          ) : (
+            <ul>
+              {order.shares.map(share => (
+                <li key={share.id}>{share.username}: {share.grams} g</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       {showDetailsButton && (
         <Link to={`/orders/${order.id}`} className="button-link">
           View Order

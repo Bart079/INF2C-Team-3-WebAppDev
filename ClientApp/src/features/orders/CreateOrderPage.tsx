@@ -8,6 +8,7 @@ import { useFetch } from "../../hooks/useFetch";
 
 import * as beansApi from "../../api/Beans";
 import * as groupOrdersApi from "../../api/GroupOrders";
+import * as membersApi from "../../api/Members";
 
 import "../../css/group_Orders.css";
 
@@ -81,9 +82,10 @@ export function CreateOrderPage() {
     setSubmitting(true);
 
     try {
+      const member = await membersApi.getByUsername(user.username);
       const createdOrder = await groupOrdersApi.create({
         beanId: Number(beanId),
-        startedById: user.id,
+        startedById: member.id,
         minimumGrams: grams,
         closingDate
       });

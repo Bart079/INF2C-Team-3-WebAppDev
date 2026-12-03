@@ -17,6 +17,7 @@ export function OrderDetailPage() {
     loading,
     error,
     saveShare,
+    deleteShare,
     updateOrder,
     removeOrder
   } = useOrders();
@@ -29,7 +30,7 @@ export function OrderDetailPage() {
   const order = orders.find(item => item.id === Number(id));
 
   const ownShare =
-    order?.shares?.find(share => share.username === user?.username)?.grams ?? 0;
+    order?.shares.find(share => share.username === user?.username)?.grams ?? 0;
 
   async function handleDelete() {
     if (!order || deleting) return;
@@ -94,33 +95,36 @@ export function OrderDetailPage() {
             )}
           </div>
 
-          {/* PUT – Group Order wijzigen */}
-          {order.status === "Open" && user && (
-            <EditOrderForm
-              key={order.id}
-              order={order}
-              onUpdated={updateOrder}
-            />
-          )}
-
-          {/* OrderShares */}
-          {order.status === "Open" && (
-            user ? (
-              <OrderShareForm
-                key={`${order.id}-${user.username}`}
-                currentGrams={ownShare}
-                onSave={grams => saveShare(order.id, user.username, grams)}
+          <div className="order_actions">
+            {/* PUT – Group Order wijzigen */}
+            {order.status === "Open" && user && (
+              <EditOrderForm
+                key={order.id}
+                order={order}
+                onUpdated={updateOrder}
               />
-            ) : (
-              <aside className="order_share_card">
-                <h2>Join this order</h2>
-                <p>Log in to add or change your share.</p>
-                <Link to="/login" className="button-link">
-                  Log in
-                </Link>
-              </aside>
-            )
-          )}
+            )}
+
+            {/* OrderShares */}
+            {order.status === "Open" && (
+              user ? (
+                <OrderShareForm
+                  key={`${order.id}-${user.username}`}
+                  currentGrams={ownShare}
+                  onSave={grams => saveShare(order.id, user.username, grams)}
+                  onDelete={() => deleteShare(order.id, user.username)}
+                />
+              ) : (
+                <aside className="order_share_card">
+                  <h2>Join this order</h2>
+                  <p>Log in to add or change your share.</p>
+                  <Link to="/login" className="button-link">
+                    Log in
+                  </Link>
+                </aside>
+              )
+            )}
+          </div>
         </div>
       )}
 

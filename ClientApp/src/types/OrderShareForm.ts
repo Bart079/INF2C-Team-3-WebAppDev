@@ -1,4 +1,5 @@
 export type OrderShareForm = {
   currentGrams: number;
-  onSave: (grams: number) => void;
+  onDelete: () => Promise<void>;
+  onSave: (grams: number) => Promise<void>;
 };

@@ -4,6 +4,8 @@ import type { Order } from "../../types/Order";
 import type { OrdersContextValue } from "../../types/OrdersContextValue";
 import { useFetch } from "../../hooks/useFetch";
 import * as groupOrdersApi from "../../api/GroupOrders";
+import * as orderSharesApi from "../../api/OrderShares";
+import * as membersApi from "../../api/Members";
 
 const OrdersContext = createContext<OrdersContextValue | null>(null);
 
@@ -37,27 +39,60 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  function saveShare(orderId: number, username: string, grams: number) {
-    if (!Number.isInteger(grams) || grams <= 0) return;
+  async function saveShare(orderId: number, username: string, grams: number) {
+    if (!Number.isInteger(grams) || grams <= 0 || grams > 2147483647) {
+      throw new Error("Enter a positive whole number of grams within the allowed range.");
+    }
 
-    setOrders(current => current?.map(order => {
-      if (order.id !== orderId || order.status !== "Open") {
-        return order;
-      }
+    const member = await membersApi.getByUsername(username);
 
-      const shares = order.shares ?? [];
-      const oldGrams =
-        shares.find(share => share.username === username)?.grams ?? 0;
+    // Haal de actuele bestelling op voordat we bepalen of POST of PUT nodig is.
+    const order = await groupOrdersApi.getById(orderId);
+    updateOrder(order);
 
-      return {
-        ...order,
-        totalGrams: order.totalGrams - oldGrams + grams,
-        shares: [
-          ...shares.filter(share => share.username !== username),
-          { username, grams }
-        ]
-      };
-    }) ?? []);
+    if (order.status !== "Open") {
+      throw new Error("Only open group orders can be joined or updated.");
+    }
+
+    const existingShare = order.shares.find(share => share.memberId === member.id);
+
+    if (existingShare) {
+      await orderSharesApi.update(existingShare.id, { grams });
+    } else {
+      await orderSharesApi.create({ orderId, memberId: member.id, grams });
+    }
+
+    // De backend berekent totalGrams; de frontend neemt de nieuwe gegevens over.
+    try {
+      const updatedOrder = await groupOrdersApi.getById(orderId);
+      updateOrder(updatedOrder);
+    } catch {
+      throw new Error("Share saved, but the order could not be refreshed. Reload the page to see the latest data.");
+    }
+  }
+
+  async function deleteShare(orderId: number, username: string) {
+    const member = await membersApi.getByUsername(username);
+    const order = await groupOrdersApi.getById(orderId);
+    updateOrder(order);
+
+    if (order.status !== "Open") {
+      throw new Error("Only shares of open group orders can be deleted.");
+    }
+
+    const existingShare = order.shares.find(share => share.memberId === member.id);
+    if (!existingShare) {
+      throw new Error("You do not have a share in this group order.");
+    }
+
+    await orderSharesApi.remove(existingShare.id);
+
+    try {
+      const updatedOrder = await groupOrdersApi.getById(orderId);
+      updateOrder(updatedOrder);
+    } catch {
+      throw new Error("Share deleted, but the order could not be refreshed. Reload the page to see the latest data.");
+    }
   }
 
   return (
@@ -69,7 +104,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         addOrder,
         updateOrder,
         removeOrder,
-        saveShare
+        saveShare,
+        deleteShare
       }}
     >
       {children}
