@@ -1,0 +1,36 @@
+name: Discord Pull Request Notification
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Send Discord notification
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PR_TITLE: ${{ github.event.pull_request.title || 'Test pull request' }}
+          PR_URL: ${{ github.event.pull_request.html_url || github.server_url }}
+        run: |
+          jq -n \
+            --arg title "$PR_TITLE" \
+            --arg url "$PR_URL" \
+            '{
+              content: "<@890634964226420738> <@449651647652691968>",
+              allowed_mentions: {
+                parse: ["users"]
+              },
+              embeds: [{
+                title: $title,
+                url: $url
+              }]
+            }' |
+          curl --fail-with-body --silent --show-error \
+            -H "Content-Type: application/json" \
+            --data-binary @- "$WEBHOOK_URL"
