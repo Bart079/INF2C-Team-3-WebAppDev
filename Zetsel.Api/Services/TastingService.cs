@@ -15,13 +15,13 @@ public class TastingService : ITastingService
 
     public async Task<List<TastingDto>> GetAllAsync()
     {
-        var tastings = await _tastings.GetAllAsync();
+        var tastings = await _tastings.GetAllAsync(tasting => tasting.Host);
         return tastings.Select(ToDto).ToList();
     }
 
     public async Task<TastingDto?> GetByIdAsync(int id)
     {
-        var tasting = await _tastings.GetByIdAsync(id);
+        var tasting = await _tastings.GetByIdAsync(id, tasting => tasting.Host);
         return tasting is null ? null : ToDto(tasting);
     }
 
@@ -40,7 +40,9 @@ public class TastingService : ITastingService
         _tastings.Add(tasting);
         await _tastings.SaveChangesAsync();
 
-        return ToDto(tasting);
+        return await GetByIdAsync(tasting.Id)
+            ?? throw new InvalidOperationException(
+                $"Created tasting {tasting.Id} could not be reloaded.");
     }
 
      public async Task<bool> DeleteAsync(int id)
@@ -65,16 +67,35 @@ public class TastingService : ITastingService
         tasting.Cancelled = dto.Cancelled;
         tasting.KeyStatus = dto.KeyStatus;
         await _tastings.SaveChangesAsync();
-        return ToDto(tasting);
+        return await GetByIdAsync(tasting.Id);
     }
-    private static TastingDto ToDto(Tasting tasting) => new()
+
+    internal static TastingReferenceDto ToReferenceDto(Tasting tasting) => new()
     {
         Id = tasting.Id,
-        HostId = tasting.HostId,
         Date = tasting.Date,
         Time = tasting.Time,
         Capacity = tasting.Capacity,
         Cancelled = tasting.Cancelled,
         KeyStatus = tasting.KeyStatus
     };
+
+    private static TastingDto ToDto(Tasting tasting) => new()
+    {
+        Id = tasting.Id,
+        Date = tasting.Date,
+        Time = tasting.Time,
+        Capacity = tasting.Capacity,
+        Cancelled = tasting.Cancelled,
+        KeyStatus = tasting.KeyStatus,
+        Host = ToMemberDto(tasting.Host)
+    };
+
+    internal static MemberDto ToMemberDto(Member member) => new()
+    {
+        Id = member.Id,
+        Username = member.Username,
+        IsCommittee = member.IsCommittee
+    };
+
 }

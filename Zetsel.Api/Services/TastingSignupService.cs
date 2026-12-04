@@ -19,7 +19,9 @@ public class TastingSignupService : ITastingSignupService
 
     public async Task<List<TastingSignupDto>> GetAllAsync()
     {
-        var signups = await _signups.GetAllAsync();
+        var signups = await _signups.GetAllAsync(
+            signup => signup.Tasting,
+            signup => signup.Member);
         var queuePositions = GetQueuePositions(signups);
         return signups
             .Select(signup => ToDto(
@@ -32,7 +34,10 @@ public class TastingSignupService : ITastingSignupService
 
     public async Task<TastingSignupDto?> GetByIdAsync(int id)
     {
-        var signup = await _signups.GetByIdAsync(id);
+        var signup = await _signups.GetByIdAsync(
+            id,
+            signup => signup.Tasting,
+            signup => signup.Member);
         if (signup is null)
         {
             return null;
@@ -79,9 +84,9 @@ public class TastingSignupService : ITastingSignupService
         _signups.Add(signup);
         await _signups.SaveChangesAsync();
 
-        return ToDto(
-            signup,
-            status == "waiting" ? waitingSignups.Count + 1 : null);
+        return await GetByIdAsync(signup.Id)
+            ?? throw new InvalidOperationException(
+                $"Created tasting signup {signup.Id} could not be reloaded.");
     }
 
 
@@ -107,13 +112,7 @@ public class TastingSignupService : ITastingSignupService
         signup.SignedUpAt = dto.SignedUpAt;
         await _signups.SaveChangesAsync();
 
-        var signups = await _signups.GetAllAsync();
-        var queuePositions = GetQueuePositions(signups);
-        return ToDto(
-            signup,
-            queuePositions.TryGetValue(signup.Id, out var position)
-                ? position
-                : null);
+        return await GetByIdAsync(signup.Id);
     }
 
     private static Dictionary<int, int> GetQueuePositions(
@@ -136,10 +135,10 @@ public class TastingSignupService : ITastingSignupService
         int? queuePosition = null) => new()
     {
         Id = signup.Id,
-        TastingId = signup.TastingId,
-        MemberId = signup.MemberId,
         Status = signup.Status,
         SignedUpAt = signup.SignedUpAt,
-        QueuePosition = queuePosition
+        QueuePosition = queuePosition,
+        Tasting = TastingService.ToReferenceDto(signup.Tasting),
+        Member = TastingService.ToMemberDto(signup.Member)
     };
 }

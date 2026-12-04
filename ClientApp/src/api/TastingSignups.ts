@@ -1,13 +1,14 @@
 import type { TastingSignup } from "../types/TastingSignups";
+import type { TastingMember, TastingReference } from "../types/tasting";
 import { baseUrl, errorFromResponse } from "./http";
 
 type TastingSignupResponse = {
   id: number;
-  tastingId: number;
-  memberId: number;
   status: string;
   signedUpAt: string;
   queuePosition: number | null;
+  tasting: TastingReference;
+  member: TastingMember;
 };
 
 async function get<T>(path: string): Promise<T> {
@@ -18,12 +19,27 @@ async function get<T>(path: string): Promise<T> {
   return response.json();
 }
 
+function toTastingSignup(raw: TastingSignupResponse): TastingSignup {
+  return {
+    id: raw.id,
+    status: raw.status,
+    signedUpAt: raw.signedUpAt,
+    queuePosition: raw.queuePosition,
+    tasting: raw.tasting,
+    member: raw.member,
+  };
+}
+
 export async function getAll(): Promise<TastingSignup[]> {
-  return get<TastingSignupResponse[]>("/api/tastingsignups");
+  const signups = await get<TastingSignupResponse[]>("/api/tastingsignups");
+  return signups.map(toTastingSignup);
 }
 
 export async function getById(id: number): Promise<TastingSignup> {
-  return get<TastingSignupResponse>(`/api/tastingsignups/${id}`);
+  const signup = await get<TastingSignupResponse>(
+    `/api/tastingsignups/${id}`,
+  );
+  return toTastingSignup(signup);
 }
 
 export type CreateTastingSignupData = {
@@ -49,7 +65,8 @@ export async function create(
   if (!response.ok) {
     throw await errorFromResponse(response);
   }
-  return response.json();
+  const raw: TastingSignupResponse = await response.json();
+  return toTastingSignup(raw);
 }
 
 export async function remove(id: number): Promise<void> {
@@ -73,5 +90,6 @@ export async function update(
   if (!response.ok) {
     throw await errorFromResponse(response);
   }
-  return response.json();
+  const raw: TastingSignupResponse = await response.json();
+  return toTastingSignup(raw);
 }

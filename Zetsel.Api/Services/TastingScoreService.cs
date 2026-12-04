@@ -15,13 +15,18 @@ public class TastingScoreService : ITastingScoreService
 
     public async Task<List<TastingScoreDto>> GetAllAsync()
     {
-        var scores = await _scores.GetAllAsync();
+        var scores = await _scores.GetAllAsync(
+            score => score.Lineup,
+            score => score.Member);
         return scores.Select(ToDto).ToList();
     }
 
     public async Task<TastingScoreDto?> GetByIdAsync(int id)
     {
-        var score = await _scores.GetByIdAsync(id);
+        var score = await _scores.GetByIdAsync(
+            id,
+            score => score.Lineup,
+            score => score.Member);
         return score is null ? null : ToDto(score);
     }
 
@@ -38,7 +43,9 @@ public class TastingScoreService : ITastingScoreService
         _scores.Add(score);
         await _scores.SaveChangesAsync();
 
-        return ToDto(score);
+        return await GetByIdAsync(score.Id)
+            ?? throw new InvalidOperationException(
+                $"Created tasting score {score.Id} could not be reloaded.");
     }
 
 
@@ -63,7 +70,7 @@ public class TastingScoreService : ITastingScoreService
         score.Points = dto.Points;
         score.Remark = dto.Remark;
         await _scores.SaveChangesAsync();
-        return ToDto(score);
+        return await GetByIdAsync(score.Id);
     }
 
 
@@ -71,9 +78,16 @@ public class TastingScoreService : ITastingScoreService
     private static TastingScoreDto ToDto(TastingScore score) => new()
     {
         Id = score.Id,
-        LineupId = score.LineupId,
-        MemberId = score.MemberId,
         Points = score.Points,
-        Remark = score.Remark
+        Remark = score.Remark,
+        Lineup = ToLineupReferenceDto(score.Lineup),
+        Member = TastingService.ToMemberDto(score.Member)
+    };
+
+    private static TastingLineupReferenceDto ToLineupReferenceDto(
+        TastingLineup lineup) => new()
+    {
+        Id = lineup.Id,
+        Position = lineup.Position
     };
 }
