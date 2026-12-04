@@ -1,11 +1,12 @@
 import type { TastingLineup } from "../types/TastingLineups";
+import type { TastingBean, TastingReference } from "../types/tasting";
 import { baseUrl, errorFromResponse } from "./http";
 
-type TastingLineupResponse = {
+export type TastingLineupResponse = {
   id: number;
-  tastingId: number;
-  beanId: number;
   position: number;
+  tasting: TastingReference;
+  bean: TastingBean;
 };
 
 async function get<T>(path: string): Promise<T> {
@@ -16,12 +17,25 @@ async function get<T>(path: string): Promise<T> {
   return response.json();
 }
 
+function toTastingLineup(raw: TastingLineupResponse): TastingLineup {
+  return {
+    id: raw.id,
+    position: raw.position,
+    tasting: raw.tasting,
+    bean: raw.bean,
+  };
+}
+
 export async function getAll(): Promise<TastingLineup[]> {
-  return get<TastingLineupResponse[]>("/api/tastinglineups");
+  const lineups = await get<TastingLineupResponse[]>("/api/tastinglineups");
+  return lineups.map(toTastingLineup);
 }
 
 export async function getById(id: number): Promise<TastingLineup> {
-  return get<TastingLineupResponse>(`/api/tastinglineups/${id}`);
+  const lineup = await get<TastingLineupResponse>(
+    `/api/tastinglineups/${id}`,
+  );
+  return toTastingLineup(lineup);
 }
 
 export type TastingLineupData = {
@@ -39,7 +53,8 @@ export async function create(data: TastingLineupData): Promise<TastingLineup> {
   if (!response.ok) {
     throw await errorFromResponse(response);
   }
-  return response.json();
+  const raw: TastingLineupResponse = await response.json();
+  return toTastingLineup(raw);
 }
 
 export async function remove(id: number): Promise<void> {
@@ -63,5 +78,6 @@ export async function update(
   if (!response.ok) {
     throw await errorFromResponse(response);
   }
-  return response.json();
+  const raw: TastingLineupResponse = await response.json();
+  return toTastingLineup(raw);
 }

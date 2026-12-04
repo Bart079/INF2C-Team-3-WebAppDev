@@ -1,10 +1,6 @@
 import type { TastingBean } from "../types/tasting";
+import type { BeanResponse } from "../types/BeanResponse";
 import { baseUrl, errorFromResponse } from "./http";
-
-type BeanResponse = {
-  id: number;
-  name: string;
-};
 
 async function get<T>(path: string): Promise<T> {
   const response = await fetch(`${baseUrl}${path}`);

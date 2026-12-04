@@ -25,12 +25,12 @@ export function HostedTastingCard({
 
   const confirmedCount = signups.filter(
     (signup) =>
-      signup.tastingId === tasting.id && signup.status === "confirmed",
+      signup.tasting.id === tasting.id && signup.status === "confirmed",
   ).length;
 
   const waitingCount = signups.filter(
     (signup) =>
-      signup.tastingId === tasting.id && signup.status === "waiting",
+      signup.tasting.id === tasting.id && signup.status === "waiting",
   ).length;
 
   function startEditingLineup() {

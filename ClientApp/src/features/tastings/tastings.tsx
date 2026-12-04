@@ -84,7 +84,7 @@ export function TastingsPage() {
 
         try {
             await tastingsApi.update(tastingId, {
-                hostId: tasting.hostId,
+                hostId: tasting.host.id,
                 date: tasting.date,
                 time: tasting.time,
                 capacity: tasting.capacity,
@@ -128,7 +128,7 @@ export function TastingsPage() {
 
         try {
             await tastingsApi.update(tastingId, {
-                hostId: tasting.hostId,
+                hostId: tasting.host.id,
                 date: tasting.date,
                 time: tasting.time,
                 capacity: tasting.capacity,

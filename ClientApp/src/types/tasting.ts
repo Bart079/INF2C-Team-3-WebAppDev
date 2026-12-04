@@ -1,23 +1,39 @@
 import type { TastingSignup } from "./TastingSignups";
+import type { BeanResponse } from "./BeanResponse";
 
-export type Tasting = {
+export type TastingMember = {
   id: number;
-  hostId: number;
+  username: string;
+  isCommittee: boolean;
+};
+
+export type TastingBean = BeanResponse;
+
+export type TastingReference = {
+  id: number;
   date: string;
   time: string;
   capacity: number;
   cancelled: boolean;
   keyStatus: "available" | "unavailable" | "awaiting";
+};
+
+export type Tasting = {
+  id: number;
+  date: string;
+  time: string;
+  capacity: number;
+  cancelled: boolean;
+  keyStatus: "available" | "unavailable" | "awaiting";
+  host: TastingMember;
+};
+
+export type TastingWithLineups = Tasting & {
   lineup: {
     id: number;
     beanId: number;
     position: number;
   }[];
-};
-
-export type TastingBean = {
-  id: number;
-  name: string;
 };
 
 export type TastingLineupEditItem = {
@@ -31,7 +47,7 @@ export type TastingLineupSaveItem = {
 };
 
 export type HostedTastingCardProps = {
-  tasting: Tasting;
+  tasting: TastingWithLineups;
   beans: TastingBean[];
   signups: TastingSignup[];
   onSaveLineup: (
