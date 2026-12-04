@@ -25,20 +25,22 @@ public class GroupOrderService : IGroupOrderService
 
     public async Task<List<GroupOrderDto>> GetAllAsync()
     {
-        var orders = await _orders.GetAllAsync();
-        var shares = await _shares.GetAllAsync();
+        var orders = await _orders.GetAllAsync(o => o.Bean, o => o.StartedBy);
+        var orderIds = orders.Select(o => o.Id).ToList();
+        var shares = await _shares.FindAsync(s => orderIds.Contains(s.OrderId), s => s.Member);
+        var sharesByOrder = shares.ToLookup(s => s.OrderId);
 
-        return orders.Select(order => ToDto(order, shares)).ToList();
+        return orders.Select(order => ToDto(order, sharesByOrder[order.Id])).ToList();
     }
 
     public async Task<GroupOrderDto?> GetByIdAsync(int id)
     {
-        var order = await _orders.GetByIdAsync(id);
+        var order = await _orders.GetByIdAsync(id, o => o.Bean, o => o.StartedBy);
 
         if (order is null)
             return null;
 
-        var shares = await _shares.GetAllAsync();
+        var shares = await _shares.FindAsync(s => s.OrderId == id, s => s.Member);
 
         return ToDto(order, shares);
     }
@@ -53,18 +55,22 @@ public class GroupOrderService : IGroupOrderService
             throw new ArgumentException(
                 "ClosingDate cannot be in the past.");
 
-        if (await _beans.GetByIdAsync(dto.BeanId) is null)
+        var bean = await _beans.GetByIdAsync(dto.BeanId);
+        if (bean is null)
             throw new ArgumentException(
                 "BeanId does not exist.");
 
-        if (await _members.GetByIdAsync(dto.StartedById) is null)
+        var startedBy = await _members.GetByIdAsync(dto.StartedById);
+        if (startedBy is null)
             throw new ArgumentException(
                 "StartedById does not exist.");
 
         var order = new GroupOrder
         {
             BeanId = dto.BeanId,
+            Bean = bean,
             StartedById = dto.StartedById,
+            StartedBy = startedBy,
             MinimumGrams = dto.MinimumGrams,
             ClosingDate = dto.ClosingDate,
             Status = "Open"
@@ -80,7 +86,7 @@ public class GroupOrderService : IGroupOrderService
         int id,
         UpdateGroupOrderDto dto)
     {
-        var order = await _orders.GetByIdAsync(id);
+        var order = await _orders.GetByIdAsync(id, o => o.Bean, o => o.StartedBy);
 
         if (order is null)
             return null;
@@ -103,7 +109,7 @@ public class GroupOrderService : IGroupOrderService
         _orders.Update(order);
         await _orders.SaveChangesAsync();
 
-        var shares = await _shares.GetAllAsync();
+        var shares = await _shares.FindAsync(s => s.OrderId == id, s => s.Member);
 
         return ToDto(order, shares);
     }
@@ -115,9 +121,9 @@ public class GroupOrderService : IGroupOrderService
         if (order is null)
             return false;
 
-        var shares = await _shares.GetAllAsync();
+        var shares = await _shares.FindAsync(s => s.OrderId == id);
 
-        if (shares.Any(share => share.OrderId == id))
+        if (shares.Count > 0)
             throw new InvalidOperationException(
                 "Cannot delete a group order with existing shares.");
 
@@ -129,19 +135,33 @@ public class GroupOrderService : IGroupOrderService
 
     private static GroupOrderDto ToDto(
         GroupOrder order,
-        List<OrderShare> shares)
+        IEnumerable<OrderShare> shares)
     {
         return new GroupOrderDto
         {
             Id = order.Id,
             BeanId = order.BeanId,
             StartedById = order.StartedById,
+            Bean = new BeanDto
+            {
+                Id = order.Bean.Id,
+                Name = order.Bean.Name,
+                Roaster = order.Bean.Roaster,
+                Origin = order.Bean.Origin,
+                Roastlevel = order.Bean.RoastLevel,
+                Freshnessweeks = order.Bean.FreshnessWeeks
+            },
+            StartedBy = new MemberDto
+            {
+                Id = order.StartedBy.Id,
+                Username = order.StartedBy.Username,
+                IsCommittee = order.StartedBy.IsCommittee
+            },
+            OrderShares = shares.Select(OrderShareService.ToDto).ToList(),
             MinimumGrams = order.MinimumGrams,
             ClosingDate = order.ClosingDate,
             Status = order.Status,
-            TotalGrams = shares
-                .Where(share => share.OrderId == order.Id)
-                .Sum(share => share.Grams)
+            TotalGrams = shares.Sum(share => share.Grams)
         };
     }
 }

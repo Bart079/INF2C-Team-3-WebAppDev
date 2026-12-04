@@ -22,14 +22,14 @@ public class OrderShareService : IOrderShareService
 
     public async Task<List<OrderShareDto>> GetAllAsync()
     {
-        var shares = await _shares.GetAllAsync();
+        var shares = await _shares.GetAllAsync(s => s.Member);
 
         return shares.Select(ToDto).ToList();
     }
 
     public async Task<OrderShareDto?> GetByIdAsync(int id)
     {
-        var share = await _shares.GetByIdAsync(id);
+        var share = await _shares.GetByIdAsync(id, s => s.Member);
 
         if (share is null)
             return null;
@@ -49,7 +49,8 @@ public class OrderShareService : IOrderShareService
             throw new ArgumentException(
                 "OrderId does not exist.");
 
-        if (await _members.GetByIdAsync(dto.MemberId) is null)
+        var member = await _members.GetByIdAsync(dto.MemberId);
+        if (member is null)
             throw new ArgumentException(
                 "MemberId does not exist.");
 
@@ -57,11 +58,10 @@ public class OrderShareService : IOrderShareService
             throw new InvalidOperationException(
                 "Cannot add shares to a closed group order.");
 
-        var existingShares = await _shares.GetAllAsync();
+        var existingShares = await _shares.FindAsync(share =>
+            share.OrderId == dto.OrderId && share.MemberId == dto.MemberId);
 
-        if (existingShares.Any(share =>
-            share.OrderId == dto.OrderId &&
-            share.MemberId == dto.MemberId))
+        if (existingShares.Count > 0)
         {
             throw new InvalidOperationException(
                 "Member already has a share in this group order.");
@@ -71,6 +71,8 @@ public class OrderShareService : IOrderShareService
         {
             OrderId = dto.OrderId,
             MemberId = dto.MemberId,
+            Member = member,
+            Order = order,
             Grams = dto.Grams
         };
 
@@ -84,7 +86,7 @@ public class OrderShareService : IOrderShareService
         int id,
         UpdateOrderShareDto dto)
     {
-        var share = await _shares.GetByIdAsync(id);
+        var share = await _shares.GetByIdAsync(id, s => s.Member, s => s.Order);
 
         if (share is null)
             return null;
@@ -93,7 +95,7 @@ public class OrderShareService : IOrderShareService
             throw new ArgumentException(
                 "Grams must be greater than 0.");
 
-        var order = await _orders.GetByIdAsync(share.OrderId);
+        var order = share.Order;
 
         if (order is null)
             throw new InvalidOperationException(
@@ -113,12 +115,12 @@ public class OrderShareService : IOrderShareService
 
     public async Task<bool> DeleteAsync(int id)
     {
-        var share = await _shares.GetByIdAsync(id);
+        var share = await _shares.GetByIdAsync(id, s => s.Order);
 
         if (share is null)
             return false;
 
-        var order = await _orders.GetByIdAsync(share.OrderId);
+        var order = share.Order;
 
         if (order is null)
             throw new InvalidOperationException(
@@ -134,13 +136,19 @@ public class OrderShareService : IOrderShareService
         return true;
     }
 
-    private static OrderShareDto ToDto(OrderShare share)
+    internal static OrderShareDto ToDto(OrderShare share)
     {
         return new OrderShareDto
         {
             Id = share.Id,
             OrderId = share.OrderId,
             MemberId = share.MemberId,
+            Member = new MemberDto
+            {
+                Id = share.Member.Id,
+                Username = share.Member.Username,
+                IsCommittee = share.Member.IsCommittee
+            },
             Grams = share.Grams
         };
     }
