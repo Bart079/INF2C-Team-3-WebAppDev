@@ -6,6 +6,7 @@ public record OrderShareDto
     public int Id { get; init; }
     public int OrderId { get; init; }
     public int MemberId { get; init; }
+    public MemberDto Member { get; init; } = null!;
     public int Grams { get; init; }
 }
 
