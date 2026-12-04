@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router";
 import { useAuth } from "../../auth/AuthContext";
 import { useFetch } from "../../hooks/useFetch";
 import * as tastingsApi from "../../api/Tastings";
+import "../../css/tastings.css";
 
 export function TastingsDetailPage() {
   const { id } = useParams();
@@ -25,10 +26,7 @@ export function TastingsDetailPage() {
   const beanNames = new Map(beans.map((bean) => [bean.id, bean.name]));
 
   return (
-    <section
-      className="tasting_details"
-      style={{ display: "flex", flexDirection: "column", alignItems: "center" }}
-    >
+    <section className="tasting_details">
       <h1>Tasting Details</h1>
       {loading && <p>Loading tasting...</p>}
       {error && <p role="alert">{error}</p>}
@@ -37,7 +35,7 @@ export function TastingsDetailPage() {
       )}
 
       {!loading && !error && tasting && !tasting.cancelled && (
-        <article className="card" style={{ width: "min(100%, 600px)" }}>
+        <article className="card">
           <h2>Tasting #{tasting.id}</h2>
           <p>
             Status:{" "}
