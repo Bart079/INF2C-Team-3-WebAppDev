@@ -1,39 +1,23 @@
 import type { Order } from "../types/Order";
 import type { GroupOrderResponse } from "../types/GroupOrderResponse";
-import type { BeanResponse } from "../types/BeanResponse";
-import type { MemberResponse } from "../types/MemberResponse";
 import type { CreateGroupOrder } from "../types/CreateGroupOrder";
 import type { UpdateGroupOrder } from "../types/UpdateGroupOrder";
-import type { OrderShareResponse } from "../types/OrderShareResponse";
-import * as orderSharesApi from "./OrderShares";
-import * as membersApi from "./Members";
 
 import { baseUrl, errorFromResponse } from "./http";
 
-function toOrder(
-  raw: GroupOrderResponse,
-  beans: BeanResponse[],
-  members: MemberResponse[],
-  shares: OrderShareResponse[]
-): Order {
-  const bean = beans.find(item => item.id === raw.beanId);
-  const member = members.find(item => item.id === raw.startedById);
-
+function toOrder(raw: GroupOrderResponse): Order {
   return {
     id: raw.id,
-    bean: bean?.name ?? "Unknown bean",
-    startedBy: member?.username ?? null,
+    bean: raw.bean.name,
+    startedBy: raw.startedBy.username,
     minimumGrams: raw.minimumGrams,
     totalGrams: raw.totalGrams,
     closingDate: raw.closingDate,
     status: raw.status,
-    shares: shares
-      .filter(share => share.orderId === raw.id)
-      .map(share => ({
-        ...share,
-        username: members.find(member => member.id === share.memberId)?.username
-          ?? `Member #${share.memberId}`
-      }))
+    shares: raw.orderShares.map(share => ({
+      ...share,
+      username: share.member.username
+    }))
   };
 }
 
@@ -48,25 +32,13 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export async function getAll(): Promise<Order[]> {
-  const [orders, beans, members, shares] = await Promise.all([
-    get<GroupOrderResponse[]>("/api/grouporders"),
-    get<BeanResponse[]>("/api/beans"),
-    membersApi.getAll(),
-    orderSharesApi.getAll()
-  ]);
-
-  return orders.map(order => toOrder(order, beans, members, shares));
+  const orders = await get<GroupOrderResponse[]>("/api/grouporders");
+  return orders.map(toOrder);
 }
 
 export async function getById(id: number): Promise<Order> {
-  const [order, beans, members, shares] = await Promise.all([
-    get<GroupOrderResponse>(`/api/grouporders/${id}`),
-    get<BeanResponse[]>("/api/beans"),
-    membersApi.getAll(),
-    orderSharesApi.getAll()
-  ]);
-
-  return toOrder(order, beans, members, shares);
+  const order = await get<GroupOrderResponse>(`/api/grouporders/${id}`);
+  return toOrder(order);
 }
 
 export async function create(order: CreateGroupOrder): Promise<Order> 
@@ -85,12 +57,7 @@ export async function create(order: CreateGroupOrder): Promise<Order>
 
   const createdOrder = await response.json() as GroupOrderResponse;
 
-  const [beansResponse, membersResponse] = await Promise.all([
-    get<BeanResponse[]>("/api/beans"),
-    membersApi.getAll()
-  ]);
-
-  return toOrder(createdOrder, beansResponse, membersResponse, []);
+  return toOrder(createdOrder);
 }
 
 export async function update(id: number, order: UpdateGroupOrder): Promise<Order> 
@@ -109,13 +76,7 @@ export async function update(id: number, order: UpdateGroupOrder): Promise<Order
 
   const updatedOrder = await response.json() as GroupOrderResponse;
 
-  const [beans, members, shares] = await Promise.all([
-    get<BeanResponse[]>("/api/beans"),
-    membersApi.getAll(),
-    orderSharesApi.getAll()
-  ]);
-
-  return toOrder(updatedOrder, beans, members, shares);
+  return toOrder(updatedOrder);
 }
 
 export async function remove(id: number): Promise<void> {
