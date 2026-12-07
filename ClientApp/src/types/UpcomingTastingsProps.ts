@@ -1,4 +1,4 @@
-import type { Tasting, TastingBean } from "./tasting";
+import type { TastingBean, TastingWithLineups } from "./tasting";
 import type { TastingSignup } from "./TastingSignups";
 
 export type SignupFeedback = {
@@ -6,7 +6,7 @@ export type SignupFeedback = {
 };
 
 export type UpcomingTastingsProps = {
-  tastings: Tasting[];
+  tastings: TastingWithLineups[];
   beans: TastingBean[];
   signups: TastingSignup[];
   onSignup: (tastingId: number) => Promise<void>;

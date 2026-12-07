@@ -3,3 +3,13 @@
 *::after {
   box-sizing: border-box;
 }
+
+.tasting_details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tasting_details .card {
+  width: min(100%, 600px);
+}

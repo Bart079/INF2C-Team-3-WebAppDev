@@ -15,13 +15,18 @@ public class TastingLineupService : ITastingLineupService
 
     public async Task<List<TastingLineupDto>> GetAllAsync()
     {
-        var lineups = await _lineups.GetAllAsync();
+        var lineups = await _lineups.GetAllAsync(
+            lineup => lineup.Tasting,
+            lineup => lineup.Bean);
         return lineups.Select(ToDto).ToList();
     }
 
     public async Task<TastingLineupDto?> GetByIdAsync(int id)
     {
-        var lineup = await _lineups.GetByIdAsync(id);
+        var lineup = await _lineups.GetByIdAsync(
+            id,
+            lineup => lineup.Tasting,
+            lineup => lineup.Bean);
         return lineup is null ? null : ToDto(lineup);
     }
     
@@ -37,7 +42,9 @@ public class TastingLineupService : ITastingLineupService
         _lineups.Add(lineup);
         await _lineups.SaveChangesAsync();
 
-        return ToDto(lineup);
+        return await GetByIdAsync(lineup.Id)
+            ?? throw new InvalidOperationException(
+                $"Created tasting lineup {lineup.Id} could not be reloaded.");
     }
 
     public async Task<bool> DeleteAsync(int id)
@@ -60,15 +67,24 @@ public class TastingLineupService : ITastingLineupService
         lineup.BeanId = dto.BeanId;
         lineup.Position = dto.Position;
         await _lineups.SaveChangesAsync();
-        return ToDto(lineup);
+        return await GetByIdAsync(lineup.Id);
     }
 
-
-    internal static TastingLineupDto ToDto(TastingLineup lineup) => new()
+    private static TastingLineupDto ToDto(TastingLineup lineup) => new()
     {
         Id = lineup.Id,
-        TastingId = lineup.TastingId,
-        BeanId = lineup.BeanId,
-        Position = lineup.Position
+        Position = lineup.Position,
+        Tasting = TastingService.ToReferenceDto(lineup.Tasting),
+        Bean = ToBeanDto(lineup.Bean)
+    };
+
+    private static BeanDto ToBeanDto(Bean bean) => new()
+    {
+        Id = bean.Id,
+        Name = bean.Name,
+        Roaster = bean.Roaster,
+        Origin = bean.Origin,
+        Roastlevel = bean.RoastLevel,
+        Freshnessweeks = bean.FreshnessWeeks
     };
 }

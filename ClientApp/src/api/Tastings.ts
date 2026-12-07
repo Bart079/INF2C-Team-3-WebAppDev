@@ -1,19 +1,24 @@
 import type { TastingLineup } from "../types/TastingLineups";
 import type { TastingSignup } from "../types/TastingSignups";
-import type { Tasting, TastingBean } from "../types/tasting";
+import type {
+  Tasting,
+  TastingBean,
+  TastingMember,
+  TastingWithLineups,
+} from "../types/tasting";
 import * as beansApi from "./Beans";
 import * as signupsApi from "./TastingSignups";
 import * as lineupsApi from "./TastingLineups";
 import { baseUrl, errorFromResponse } from "./http";
 
-type TastingResponse = {
+export type TastingResponse = {
   id: number;
-  hostId: number;
   date: string;
   time: string;
   capacity: number;
   cancelled: boolean;
   keyStatus: "available" | "unavailable" | "awaiting";
+  host: TastingMember;
 };
 
 async function get<T>(path: string): Promise<T> {
@@ -24,18 +29,33 @@ async function get<T>(path: string): Promise<T> {
   return response.json();
 }
 
-function toTasting(raw: TastingResponse, lineups: TastingLineup[]): Tasting {
+function toTasting(
+  raw: TastingResponse,
+): Tasting {
   return {
     id: raw.id,
-    hostId: raw.hostId,
     date: raw.date,
     time: raw.time.slice(0, 5),
     capacity: raw.capacity,
     cancelled: raw.cancelled,
     keyStatus: raw.keyStatus,
+    host: raw.host,
+  };
+}
+
+function toTastingWithLineups(
+  raw: TastingResponse,
+  lineups: TastingLineup[],
+): TastingWithLineups {
+  return {
+    ...toTasting(raw),
     lineup: lineups
-      .filter((lineup) => lineup.tastingId === raw.id)
-      .map(({ id, beanId, position }) => ({ id, beanId, position })),
+      .filter((lineup) => lineup.tasting.id === raw.id)
+      .map(({ id, bean, position }) => ({
+        id,
+        beanId: bean.id,
+        position,
+      })),
   };
 }
 export type TastingData = {
@@ -59,7 +79,7 @@ function toRequestBody(data: TastingData) {
 }
 
 export async function getAll(): Promise<{
-  tastings: Tasting[];
+  tastings: TastingWithLineups[];
   beans: TastingBean[];
   signups: TastingSignup[];
 }> {
@@ -71,14 +91,14 @@ export async function getAll(): Promise<{
   ]);
 
   return {
-    tastings: tastings.map((tasting) => toTasting(tasting, lineups)),
+    tastings: tastings.map((tasting) => toTastingWithLineups(tasting, lineups)),
     beans,
     signups,
   };
 }
 
 export async function getById(id: number): Promise<{
-  tasting: Tasting;
+  tasting: TastingWithLineups;
   beans: TastingBean[];
   signups: TastingSignup[];
 }> {
@@ -90,7 +110,7 @@ export async function getById(id: number): Promise<{
   ]);
 
   return {
-    tasting: toTasting(tasting, lineups),
+    tasting: toTastingWithLineups(tasting, lineups),
     beans,
     signups,
   };
@@ -106,7 +126,7 @@ export async function create(data: TastingData): Promise<Tasting> {
     throw await errorFromResponse(response);
   }
   const raw: TastingResponse = await response.json();
-  return toTasting(raw, []);
+  return toTasting(raw);
 }
 
 export async function remove(id: number): Promise<void> {
@@ -128,5 +148,5 @@ export async function update(id: number, data: TastingData): Promise<Tasting> {
     throw await errorFromResponse(response);
   }
   const raw: TastingResponse = await response.json();
-  return toTasting(raw, []);
+  return toTasting(raw);
 }

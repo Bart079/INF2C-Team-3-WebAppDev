@@ -35,11 +35,11 @@ export function UpcomingTastings({
       {upcomingTastings.map((tasting) => {
         const confirmedSignups = signups.filter(
           (signup) =>
-            signup.tastingId === tasting.id && signup.status === "confirmed",
+            signup.tasting.id === tasting.id && signup.status === "confirmed",
         );
         const userSignup = signups.find(
           (signup) =>
-            signup.tastingId === tasting.id && signup.memberId === user?.id,
+            signup.tasting.id === tasting.id && signup.member.id === user?.id,
         );
         const feedback = signupFeedback[tasting.id];
         const keyError = keyFeedback[tasting.id];

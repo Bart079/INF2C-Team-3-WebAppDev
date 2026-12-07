@@ -96,7 +96,7 @@ export function MyHostedTastingsPage() {
 
   async function cancelTasting(tastingId: number) {
     const tasting = data?.tastings.find((item) => item.id === tastingId);
-    if (!user || !tasting || tasting.hostId !== user.id) {
+    if (!user || !tasting || tasting.host.id !== user.id) {
       return;
     }
 
@@ -105,7 +105,7 @@ export function MyHostedTastingsPage() {
 
     try {
       await tastingsApi.update(tastingId, {
-        hostId: tasting.hostId,
+        hostId: tasting.host.id,
         date: tasting.date,
         time: tasting.time,
         capacity: tasting.capacity,
@@ -153,7 +153,7 @@ export function MyHostedTastingsPage() {
   const now = new Date();
   const myTastings = (data?.tastings ?? []).filter(
     (tasting) =>
-      tasting.hostId === user.id &&
+      tasting.host.id === user.id &&
       !tasting.cancelled &&
       new Date(`${tasting.date}T${tasting.time}`) >= now,
   );
