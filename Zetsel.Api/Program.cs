@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Zetsel.Api;
 using Zetsel.Api.Data;
 using Zetsel.Api.Repositories;
 using Zetsel.Api.Services;
@@ -21,6 +22,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(sqlite.ToString()));
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var frontendUrl = builder.Configuration["Frontend:Url"]
     ?? throw new InvalidOperationException(
@@ -49,8 +52,15 @@ var app = builder.Build();
 // Eerst 'dotnet ef database update' uitvoeren, daarna kun je de API starten.
 await SeedData.InitializeAsync(app);
 
+app.UseExceptionHandler();
 app.UseCors();
 app.MapControllers();
 app.MapGet("/", () => "Zetsel API is running");
+
+app.MapGet("/test/400", IResult () =>
+    throw new Zetsel.Api.Exceptions.BadRequestException("Test validation error."));
+
+app.MapGet("/test/500", IResult () =>
+    throw new InvalidOperationException("Internal test exception."));
 
 app.Run();
