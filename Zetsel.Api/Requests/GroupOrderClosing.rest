@@ -1,0 +1,87 @@
+@baseUrl = http://localhost:5172
+# Alleen uitvoeren tegen een lokale testdatabase; gebruik de ID's uit de responses.
+# REST Client: voer de requests op volgorde uit. Vandaag en toekomst zijn geldig.
+# Gebruik voor de fixture een bestaande Bean 1 en Members 1 en 2.
+# De REST Client moet in Nederlandse tijd draaien; vervang de datum anders handmatig.
+
+### Maak een testorder (201, Open; sluitingsdatum vandaag, Nederlandse tijd)
+# @name closingTestOrder
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "startedById": 1,
+    "minimumGrams": 1000,
+    "closingDate": "{{$localDatetime 'YYYY-MM-DD'}}"
+}
+
+### Voeg een aandeel toe (201)
+# @name closingTestShare
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "orderId": {{closingTestOrder.response.body.$.id}},
+    "memberId": 1,
+    "grams": 200
+}
+
+# Verifieer dat de order vandaag open blijft, ook na een worker-run.
+### GET - Open op de sluitingsdag (200, Open)
+GET {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
+
+# Maak de fixture verlopen via SQLite, uitsluitend voor de testorder:
+# UPDATE GroupOrders SET ClosingDate = '2020-01-01' WHERE Id = <closingTestOrder-id> AND Status = 'Open';
+# De API kan blijven draaien; voer direct de GET en negatieve tests uit.
+# Controleer de opgeslagen status met SELECT Status, ClosingDate FROM GroupOrders WHERE Id = <id>;
+# Als de worker nog niet heeft gedraaid, staat Open in SQLite maar Closed in de GET-response.
+
+### GET - Effectieve status (200, Closed)
+GET {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
+
+### POST - Deelnemen na sluitingsdatum (409)
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "orderId": {{closingTestOrder.response.body.$.id}},
+    "memberId": 2,
+    "grams": 100
+}
+
+### PUT - Verlopen order wijzigen (409)
+PUT {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "minimumGrams": 1500,
+    "closingDate": "{{$localDatetime 'YYYY-MM-DD'}}"
+}
+
+### PUT - Verlopen share wijzigen (409)
+PUT {{baseUrl}}/api/ordershares/{{closingTestShare.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "grams": 500
+}
+
+### DELETE - Verlopen share verwijderen (409)
+DELETE {{baseUrl}}/api/ordershares/{{closingTestShare.response.body.$.id}}
+
+### GET - Geen wijzigingen opgeslagen (200, Closed, 1000 minimumGrams, 200 totalGrams, een share)
+GET {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
+
+# Wacht op de worker (standaard maximaal 5 minuten bij een gezonde database).
+# Controleer via SQLite dat Status nu echt Closed is en de log het aantal gesloten orders meldt.
+# Voor de opstartcontrole: stop de API, zet uitsluitend deze fixture terug op Open met een verlopen datum,
+# start de API en controleer opnieuw de opgeslagen status. Heropenen via de API moet geweigerd blijven.
+
+# Cleanup: zet uitsluitend de testorder in SQLite terug op Open en een datum in de toekomst.
+# Voer daarna de volgende twee DELETE-verzoeken uit.
+### DELETE - Testshare opruimen (204)
+DELETE {{baseUrl}}/api/ordershares/{{closingTestShare.response.body.$.id}}
+
+### DELETE - Testorder opruimen (204)
+DELETE {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
