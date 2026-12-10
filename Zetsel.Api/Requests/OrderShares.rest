@@ -1,5 +1,9 @@
 @baseUrl = http://localhost:5172
 
+# Voer de requests op volgorde uit tegen een lokale testdatabase.
+# Controleer dat 99999 niet bestaat en dat BeanId 1 en MemberIds 1 en 2 bestaan.
+# Pas de geldige testdatum aan als deze niet meer in de toekomst ligt.
+
 ### GET - Alle OrderShares
 GET {{baseUrl}}/api/ordershares
 
@@ -53,7 +57,10 @@ Content-Type: application/json
 GET {{baseUrl}}/api/grouporders/{{createTestOrder.response.body.$.id}}
 
 
-### 7. POST - Dubbel aandeel proberen
+### GET - Snapshot voor ongeldige verzoeken (200; noteer aantal shares en testshare)
+GET {{baseUrl}}/api/ordershares
+
+### 7. POST - Dubbel aandeel proberen (409; detail: Member already has a share in this group order.)
 POST {{baseUrl}}/api/ordershares
 Content-Type: application/json
 
@@ -64,29 +71,29 @@ Content-Type: application/json
 }
 
 
-### 8. POST - Ongeldige OrderId
+### 8. POST - Ongeldige OrderId (400; detail: OrderId does not exist.)
 POST {{baseUrl}}/api/ordershares
 Content-Type: application/json
 
 {
-    "orderId": 999,
+    "orderId": 99999,
     "memberId": 1,
     "grams": 200
 }
 
 
-### 9. POST - Ongeldige MemberId
+### 9. POST - Ongeldige MemberId (400; detail: MemberId does not exist.)
 POST {{baseUrl}}/api/ordershares
 Content-Type: application/json
 
 {
     "orderId": {{createTestOrder.response.body.$.id}},
-    "memberId": 999,
+    "memberId": 99999,
     "grams": 200
 }
 
 
-### 10. POST - Ongeldige Grams
+### 10. POST - Ongeldige Grams (400; errors.Grams)
 POST {{baseUrl}}/api/ordershares
 Content-Type: application/json
 
@@ -97,14 +104,170 @@ Content-Type: application/json
 }
 
 
-### 11. PUT - Niet-bestaand aandeel
-PUT {{baseUrl}}/api/ordershares/999
+### 11. PUT - Niet-bestaand aandeel (404)
+PUT {{baseUrl}}/api/ordershares/99999
 Content-Type: application/json
 
 {
     "grams": 500
 }
 
+
+### POST - Ontbrekende Grams (400; errors.Grams)
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "orderId": {{createTestOrder.response.body.$.id}},
+    "memberId": 2
+}
+
+### POST - Ontbrekende OrderId (400; errors.OrderId)
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "memberId": 2,
+    "grams": 200
+}
+
+### POST - Ontbrekende MemberId (400; errors.MemberId)
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "orderId": {{createTestOrder.response.body.$.id}},
+    "grams": 200
+}
+
+### POST - Grams nul (400; errors.Grams)
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "orderId": {{createTestOrder.response.body.$.id}},
+    "memberId": 2,
+    "grams": 0
+}
+
+### POST - Grams decimaal (400; errors.$.grams)
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "orderId": {{createTestOrder.response.body.$.id}},
+    "memberId": 2,
+    "grams": 12.5
+}
+
+### POST - Grams als string (400; errors.$.grams)
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "orderId": {{createTestOrder.response.body.$.id}},
+    "memberId": 2,
+    "grams": "200"
+}
+
+### PUT - Ontbrekende Grams (400; errors.Grams)
+PUT {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
+Content-Type: application/json
+
+{}
+
+### PUT - Grams nul (400; errors.Grams)
+PUT {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "grams": 0
+}
+
+### PUT - Grams negatief (400; errors.Grams)
+PUT {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "grams": -100
+}
+
+### PUT - Grams decimaal (400; errors.$.grams)
+PUT {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "grams": 12.5
+}
+
+### PUT - Grams als string (400; errors.$.grams)
+PUT {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "grams": "200"
+}
+
+### DELETE - Testbestelling met bestaande shares (409; detail: Cannot delete a group order with existing shares.)
+DELETE {{baseUrl}}/api/grouporders/{{createTestOrder.response.body.$.id}}
+
+### GET - Testshare na ongeldige verzoeken (200; grams 500)
+GET {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
+
+### GET - Testorder na ongeldige verzoeken (200; totalGrams 500, precies een share)
+GET {{baseUrl}}/api/grouporders/{{createTestOrder.response.body.$.id}}
+
+### GET - Snapshot na ongeldige verzoeken (200; vergelijk aantal shares en gegevens met snapshot ervoor)
+GET {{baseUrl}}/api/ordershares
+
+# Gesloten Group Order: wijzig UITSLUITEND de zojuist aangemaakte lokale testorder
+# via SQLite naar Status = Closed. Gebruik het ID uit createTestOrder.
+# Stop de API zo nodig tijdens de databasebewerking en start opnieuw.
+# Voer onderstaande gesloten-order-tests pas uit nadat GET Status Closed teruggeeft.
+
+### GET - Gesloten testorder bevestigen (200; status Closed)
+GET {{baseUrl}}/api/grouporders/{{createTestOrder.response.body.$.id}}
+
+### POST - Deelnemen aan gesloten order (409; detail: Cannot add shares to a closed group order.)
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "orderId": {{createTestOrder.response.body.$.id}},
+    "memberId": 2,
+    "grams": 200
+}
+
+### PUT - Share van gesloten order wijzigen (409; detail: Cannot update shares of a closed group order.)
+PUT {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "grams": 700
+}
+
+### DELETE - Share van gesloten order verwijderen (409; detail: Cannot delete shares of a closed group order.)
+DELETE {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
+
+### PUT - Gesloten Group Order wijzigen (409; detail: Only open group orders can be updated.)
+PUT {{baseUrl}}/api/grouporders/{{createTestOrder.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "minimumGrams": 1500,
+    "closingDate": "2027-12-15"
+}
+
+### GET - Gesloten testorder na ongeldige verzoeken (200; status Closed, minimumGrams 1000, totalGrams 500, een share)
+GET {{baseUrl}}/api/grouporders/{{createTestOrder.response.body.$.id}}
+
+### GET - Gesloten testshare na ongeldige verzoeken (200; grams 500)
+GET {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
+
+# Zet dezelfde lokale testorder weer op Status = Open voordat je de cleanup uitvoert.
+
+### GET - Heropende testorder bevestigen (200; status Open)
+GET {{baseUrl}}/api/grouporders/{{createTestOrder.response.body.$.id}}
 
 ### 12. DELETE - Aandeel verwijderen
 DELETE {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
@@ -123,4 +286,4 @@ DELETE {{baseUrl}}/api/grouporders/{{createTestOrder.response.body.$.id}}
 
 
 ### 16. DELETE - Niet-bestaand aandeel
-DELETE {{baseUrl}}/api/ordershares/999
+DELETE {{baseUrl}}/api/ordershares/99999
