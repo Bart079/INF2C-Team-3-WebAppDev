@@ -57,10 +57,4 @@ app.UseCors();
 app.MapControllers();
 app.MapGet("/", () => "Zetsel API is running");
 
-app.MapGet("/test/400", IResult () =>
-    throw new Zetsel.Api.Exceptions.BadRequestException("Test validation error."));
-
-app.MapGet("/test/500", IResult () =>
-    throw new InvalidOperationException("Internal test exception."));
-
 app.Run();
