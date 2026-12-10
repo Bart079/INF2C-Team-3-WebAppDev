@@ -15,7 +15,7 @@ public record GroupOrderDto
     public int MinimumGrams { get; init; }
     public DateOnly ClosingDate { get; init; }
     public string Status { get; init; } = string.Empty;
-    public int TotalGrams { get; init; }
+    public long TotalGrams { get; init; }
 }
 
 // Gegevens voor een nieuwe order

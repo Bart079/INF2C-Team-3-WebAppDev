@@ -269,6 +269,42 @@ GET {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
 ### GET - Heropende testorder bevestigen (200; status Open)
 GET {{baseUrl}}/api/grouporders/{{createTestOrder.response.body.$.id}}
 
+### PUT - Overflow regressietest: eerste aandeel op int.MaxValue (200)
+PUT {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "grams": 2147483647
+}
+
+### POST - Overflow regressietest: tweede aandeel van 1 gram (201)
+# @name createOverflowShare
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "orderId": {{createTestOrder.response.body.$.id}},
+    "memberId": 2,
+    "grams": 1
+}
+
+### GET - Totaal boven int.MaxValue (200; totalGrams 2147483648, twee shares)
+GET {{baseUrl}}/api/grouporders/{{createTestOrder.response.body.$.id}}
+
+### GET - Overzicht met groot totaal (200; testorder heeft totalGrams 2147483648)
+GET {{baseUrl}}/api/grouporders
+
+### DELETE - Extra overflow-testshare opruimen (204)
+DELETE {{baseUrl}}/api/ordershares/{{createOverflowShare.response.body.$.id}}
+
+### PUT - Oorspronkelijk testbedrag herstellen (200; grams 500)
+PUT {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "grams": 500
+}
+
 ### 12. DELETE - Aandeel verwijderen
 DELETE {{baseUrl}}/api/ordershares/{{createShare.response.body.$.id}}
 

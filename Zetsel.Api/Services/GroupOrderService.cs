@@ -154,7 +154,7 @@ public class GroupOrderService : IGroupOrderService
             MinimumGrams = order.MinimumGrams,
             ClosingDate = order.ClosingDate,
             Status = order.Status,
-            TotalGrams = shares.Sum(share => share.Grams)
+            TotalGrams = shares.Sum(share => (long)share.Grams)
         };
     }
 }
