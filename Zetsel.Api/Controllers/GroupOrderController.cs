@@ -37,19 +37,12 @@ public class GroupOrdersController : ControllerBase
     public async Task<ActionResult<GroupOrderDto>> Create(
         CreateGroupOrderDto dto)
     {
-        try
-        {
-            var order = await _orders.CreateAsync(dto);
+        var order = await _orders.CreateAsync(dto);
 
-            return CreatedAtAction(
-                nameof(GetById),
-                new { id = order.Id },
-                order);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = order.Id },
+            order);
     }
 
     [HttpPut("{id:int}")]
@@ -57,40 +50,22 @@ public class GroupOrdersController : ControllerBase
         int id,
         UpdateGroupOrderDto dto)
     {
-        try
-        {
-            var order = await _orders.UpdateAsync(id, dto);
+        var order = await _orders.UpdateAsync(id, dto);
 
-            if (order is null)
-                return NotFound();
+        if (order is null)
+            return NotFound();
 
-            return Ok(order);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { message = ex.Message });
-        }
+        return Ok(order);
     }
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        try
-        {
-            var deleted = await _orders.DeleteAsync(id);
+        var deleted = await _orders.DeleteAsync(id);
 
-            if (!deleted)
-                return NotFound();
+        if (!deleted)
+            return NotFound();
 
-            return NoContent();
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { message = ex.Message });
-        }
+        return NoContent();
     }
 }
