@@ -17,6 +17,27 @@ Content-Type: application/json
   "signedUpAt": "2026-11-06T12:00:00Z"
 }
 
+### FOUT - Ongeldige TastingId bij inschrijven (verwacht 400 BadRequestException)
+POST {{baseUrl}}/api/TastingSignups
+Content-Type: application/json
+
+{
+  "tastingId": 99999,
+  "memberId": 1
+}
+
+### FOUT - Ongeldige MemberId bij aanpassen (verwacht 400 BadRequestException)
+# Vereist dat signup 1 en tasting 1 bestaan; voer uit vóór de DELETE hieronder.
+PUT {{baseUrl}}/api/TastingSignups/1
+Content-Type: application/json
+
+{
+  "tastingId": 1,
+  "memberId": 99999,
+  "status": "confirmed",
+  "signedUpAt": "2026-11-06T12:00:00Z"
+}
+
 ### Delete a tasting signup
 DELETE {{baseUrl}}/api/TastingSignups/1
 

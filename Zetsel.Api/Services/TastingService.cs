@@ -1,4 +1,5 @@
 using Zetsel.Api.Dtos;
+using Zetsel.Api.Exceptions;
 using Zetsel.Api.Models;
 using Zetsel.Api.Repositories;
 
@@ -7,10 +8,20 @@ namespace Zetsel.Api.Services;
 public class TastingService : ITastingService
 {
     private readonly IRepository<Tasting> _tastings;
+    private readonly IRepository<Member> _members;
+    private readonly IRepository<TastingLineup> _lineups;
+    private readonly IRepository<TastingSignup> _signups;
 
-    public TastingService(IRepository<Tasting> tastings)
+    public TastingService(
+        IRepository<Tasting> tastings,
+        IRepository<Member> members,
+        IRepository<TastingLineup> lineups,
+        IRepository<TastingSignup> signups)
     {
         _tastings = tastings;
+        _members = members;
+        _lineups = lineups;
+        _signups = signups;
     }
 
     public async Task<List<TastingDto>> GetAllAsync()
@@ -27,9 +38,14 @@ public class TastingService : ITastingService
 
     public async Task<TastingDto> CreateAsync(CreateTastingDto dto)
     {
+        var host = await _members.GetByIdAsync(dto.HostId);
+        if (host is null)
+            throw new BadRequestException("HostId does not exist.");
+
         var tasting = new Tasting
         {
             HostId = dto.HostId,
+            Host = host,
             Date = dto.Date,
             Time = dto.Time,
             Capacity = dto.Capacity,
@@ -50,6 +66,16 @@ public class TastingService : ITastingService
         var tasting = await _tastings.GetByIdAsync(id);
         if (tasting is null) return false;
 
+         var lineups = await _lineups.FindAsync(lineup => lineup.TastingId == id);
+         if (lineups.Count > 0)
+             throw new ConflictException(
+                 "Cannot delete a tasting with existing lineups.");
+
+         var signups = await _signups.FindAsync(signup => signup.TastingId == id);
+         if (signups.Count > 0)
+             throw new ConflictException(
+                 "Cannot delete a tasting with existing signups.");
+
         _tastings.Delete(tasting);
         await _tastings.SaveChangesAsync();
 
@@ -59,6 +85,10 @@ public class TastingService : ITastingService
     {
         var tasting = await _tastings.GetByIdAsync(id);
         if (tasting is null) return null;
+
+        var host = await _members.GetByIdAsync(dto.HostId);
+        if (host is null)
+            throw new BadRequestException("HostId does not exist.");
 
         tasting.HostId = dto.HostId;
         tasting.Date = dto.Date;

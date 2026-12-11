@@ -16,6 +16,37 @@ Content-Type: application/json
   "position": 5
 }
 
+### FOUT - Ongeldige TastingId bij aanmaken (verwacht 400 BadRequestException)
+POST {{baseUrl}}/api/TastingLineups
+Content-Type: application/json
+
+{
+  "tastingId": 99999,
+  "beanId": 1,
+  "position": 5
+}
+
+### FOUT - Ongeldige BeanId bij aanpassen (verwacht 400 BadRequestException)
+# Vereist dat lineup 1 en tasting 1 bestaan; voer uit vóór de DELETE hieronder.
+PUT {{baseUrl}}/api/TastingLineups/1
+Content-Type: application/json
+
+{
+  "tastingId": 1,
+  "beanId": 99999,
+  "position": 5
+}
+
+### FOUT - Positie buiten de toegestane range (verwacht 400 DTO-validatie)
+POST {{baseUrl}}/api/TastingLineups
+Content-Type: application/json
+
+{
+  "tastingId": 1,
+  "beanId": 1,
+  "position": 21
+}
+
 ### Delete a tasting lineup
 DELETE {{baseUrl}}/api/TastingLineups/1
 

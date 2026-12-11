@@ -17,6 +17,29 @@ Content-Type: application/json
   "remark": "Smooth taste with a chocolate finish"
 }
 
+### FOUT - Ongeldige LineupId bij aanmaken (verwacht 400 BadRequestException)
+POST {{baseUrl}}/api/TastingScores
+Content-Type: application/json
+
+{
+  "lineupId": 99999,
+  "memberId": 1,
+  "points": 8,
+  "remark": "Test"
+}
+
+### FOUT - Ongeldige MemberId bij aanpassen (verwacht 400 BadRequestException)
+# Vereist dat score 1 en lineup 1 bestaan; voer uit vóór de DELETE hieronder.
+PUT {{baseUrl}}/api/TastingScores/1
+Content-Type: application/json
+
+{
+  "lineupId": 1,
+  "memberId": 99999,
+  "points": 8,
+  "remark": "Test"
+}
+
 ### Delete a tasting score
 DELETE {{baseUrl}}/api/TastingScores/1
 
