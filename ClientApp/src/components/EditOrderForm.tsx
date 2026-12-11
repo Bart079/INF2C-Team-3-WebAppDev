@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import type { Order } from "../types/Order";
 import * as groupOrdersApi from "../api/GroupOrders";
+import { groupOrderToday } from "../utils/groupOrderDate";
 
 type EditOrderFormProps = {
   order: Order;
@@ -37,12 +38,7 @@ export function EditOrderForm({
       return;
     }
 
-    const today = new Date();
-    const localToday = [
-      today.getFullYear(),
-      String(today.getMonth() + 1).padStart(2, "0"),
-      String(today.getDate()).padStart(2, "0")
-    ].join("-");
+    const localToday = groupOrderToday();
 
     if (!closingDate || closingDate < localToday) {
       setError("Closing date cannot be in the past.");

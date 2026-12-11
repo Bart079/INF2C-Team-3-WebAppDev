@@ -51,7 +51,7 @@ public class OrderShareService : IOrderShareService
             throw new BadRequestException(
                 "MemberId does not exist.");
 
-        if (order.Status != "Open")
+        if (!GroupOrderDatePolicy.IsOpen(order, GroupOrderDatePolicy.Today))
             throw new ConflictException(
                 "Cannot add shares to a closed group order.");
 
@@ -94,7 +94,7 @@ public class OrderShareService : IOrderShareService
             throw new ConflictException(
                 "Group order no longer exists.");
 
-        if (order.Status != "Open")
+        if (!GroupOrderDatePolicy.IsOpen(order, GroupOrderDatePolicy.Today))
             throw new ConflictException(
                 "Cannot update shares of a closed group order.");
 
@@ -119,7 +119,7 @@ public class OrderShareService : IOrderShareService
             throw new ConflictException(
                 "Group order no longer exists.");
 
-        if (order.Status != "Open")
+        if (!GroupOrderDatePolicy.IsOpen(order, GroupOrderDatePolicy.Today))
             throw new ConflictException(
                 "Cannot delete shares of a closed group order.");
 

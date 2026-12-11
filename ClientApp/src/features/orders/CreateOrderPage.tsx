@@ -10,6 +10,8 @@ import * as beansApi from "../../api/Beans";
 import * as groupOrdersApi from "../../api/GroupOrders";
 import * as membersApi from "../../api/Members";
 
+import { groupOrderToday } from "../../utils/groupOrderDate";
+
 import "../../css/group_Orders.css";
 
 export function CreateOrderPage() {
@@ -38,12 +40,7 @@ export function CreateOrderPage() {
     setError(null);
 
     const grams = Number(minimum);
-    const now = new Date();
-    const today = [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, "0"),
-      String(now.getDate()).padStart(2, "0")
-    ].join("-");
+    const today = groupOrderToday();
 
     const selectedDate = new Date(`${closingDate}T12:00:00`);
 
@@ -69,8 +66,8 @@ export function CreateOrderPage() {
       return;
     }
 
-    if (!validDate || closingDate <= today) {
-      setError("Closing date must be a valid future date.");
+    if (!validDate || closingDate < today) {
+      setError("Closing date must be a valid date, today or later.");
       return;
     }
 
