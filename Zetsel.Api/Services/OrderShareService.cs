@@ -1,4 +1,5 @@
 using Zetsel.Api.Dtos;
+using Zetsel.Api.Exceptions;
 using Zetsel.Api.Models;
 using Zetsel.Api.Repositories;
 
@@ -39,23 +40,19 @@ public class OrderShareService : IOrderShareService
 
     public async Task<OrderShareDto> CreateAsync(CreateOrderShareDto dto)
     {
-        if (dto.Grams <= 0)
-            throw new ArgumentException(
-                "Grams must be greater than 0.");
-
         var order = await _orders.GetByIdAsync(dto.OrderId);
 
         if (order is null)
-            throw new ArgumentException(
+            throw new BadRequestException(
                 "OrderId does not exist.");
 
         var member = await _members.GetByIdAsync(dto.MemberId);
         if (member is null)
-            throw new ArgumentException(
+            throw new BadRequestException(
                 "MemberId does not exist.");
 
         if (order.Status != "Open")
-            throw new InvalidOperationException(
+            throw new ConflictException(
                 "Cannot add shares to a closed group order.");
 
         var existingShares = await _shares.FindAsync(share =>
@@ -63,7 +60,7 @@ public class OrderShareService : IOrderShareService
 
         if (existingShares.Count > 0)
         {
-            throw new InvalidOperationException(
+            throw new ConflictException(
                 "Member already has a share in this group order.");
         }
 
@@ -91,18 +88,14 @@ public class OrderShareService : IOrderShareService
         if (share is null)
             return null;
 
-        if (dto.Grams <= 0)
-            throw new ArgumentException(
-                "Grams must be greater than 0.");
-
         var order = share.Order;
 
         if (order is null)
-            throw new InvalidOperationException(
+            throw new ConflictException(
                 "Group order no longer exists.");
 
         if (order.Status != "Open")
-            throw new InvalidOperationException(
+            throw new ConflictException(
                 "Cannot update shares of a closed group order.");
 
         share.Grams = dto.Grams;
@@ -123,11 +116,11 @@ public class OrderShareService : IOrderShareService
         var order = share.Order;
 
         if (order is null)
-            throw new InvalidOperationException(
+            throw new ConflictException(
                 "Group order no longer exists.");
 
         if (order.Status != "Open")
-            throw new InvalidOperationException(
+            throw new ConflictException(
                 "Cannot delete shares of a closed group order.");
 
         _shares.Delete(share);

@@ -1,5 +1,9 @@
 @baseUrl = http://localhost:5172
 
+# Voer de requests op volgorde uit tegen een lokale testdatabase.
+# Controleer dat 99999 niet bestaat en dat BeanId 1 en MemberId 1 bestaan.
+# Pas de geldige testdatums aan als deze niet meer in de toekomst liggen.
+
 ### GET - Alle Group Orders
 GET {{baseUrl}}/api/grouporders
 
@@ -33,35 +37,32 @@ Content-Type: application/json
 ### GET - Controleren of PUT is opgeslagen
 GET {{baseUrl}}/api/grouporders/{{createGroupOrder.response.body.$.id}}
 
-### DELETE - Testbestelling verwijderen
-DELETE {{baseUrl}}/api/grouporders/{{createGroupOrder.response.body.$.id}}
+### GET - Snapshot voor ongeldige verzoeken (200; noteer aantal orders en testorder)
+GET {{baseUrl}}/api/grouporders
 
-### GET - Controleren of bestelling verwijderd is
-GET {{baseUrl}}/api/grouporders/{{createGroupOrder.response.body.$.id}}
-
-### POST - Ongeldige BeanId
+### POST - Ongeldige BeanId (400; detail: BeanId does not exist.)
 POST {{baseUrl}}/api/grouporders
 Content-Type: application/json
 
 {
-    "beanId": 999,
+    "beanId": 99999,
     "startedById": 1,
     "minimumGrams": 1000,
     "closingDate": "2027-12-01"
 }
 
-### POST - Ongeldige StartedById
+### POST - Ongeldige StartedById (400; detail: StartedById does not exist.)
 POST {{baseUrl}}/api/grouporders
 Content-Type: application/json
 
 {
     "beanId": 1,
-    "startedById": 999,
+    "startedById": 99999,
     "minimumGrams": 1000,
     "closingDate": "2027-12-01"
 }
 
-### POST - Ongeldige MinimumGrams
+### POST - Ongeldige MinimumGrams (400; errors.MinimumGrams)
 POST {{baseUrl}}/api/grouporders
 Content-Type: application/json
 
@@ -72,8 +73,8 @@ Content-Type: application/json
     "closingDate": "2027-12-01"
 }
 
-### PUT - Niet-bestaande Group Order
-PUT {{baseUrl}}/api/grouporders/999
+### PUT - Niet-bestaande Group Order (404)
+PUT {{baseUrl}}/api/grouporders/99999
 Content-Type: application/json
 
 {
@@ -81,8 +82,154 @@ Content-Type: application/json
     "closingDate": "2027-12-01"
 }
 
-### DELETE - Niet-bestaande Group Order
-DELETE {{baseUrl}}/api/grouporders/999
+### DELETE - Niet-bestaande Group Order (404)
+DELETE {{baseUrl}}/api/grouporders/99999
 
-### DELETE - Group Order met bestaande aandelen
-DELETE {{baseUrl}}/api/grouporders/1
+### POST - Ontbrekende ClosingDate (400; errors.$)
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "startedById": 1,
+    "minimumGrams": 1000
+}
+
+### POST - Ontbrekende MinimumGrams (400; errors.MinimumGrams)
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "startedById": 1,
+    "closingDate": "2027-12-01"
+}
+
+### POST - Ontbrekende BeanId (400; errors.BeanId)
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "startedById": 1,
+    "minimumGrams": 1000,
+    "closingDate": "2027-12-01"
+}
+
+### POST - Ontbrekende StartedById (400; errors.StartedById)
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "minimumGrams": 1000,
+    "closingDate": "2027-12-01"
+}
+
+### POST - MinimumGrams nul (400; errors.MinimumGrams)
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "startedById": 1,
+    "minimumGrams": 0,
+    "closingDate": "2027-12-01"
+}
+
+### POST - MinimumGrams decimaal (400; errors.$.minimumGrams)
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "startedById": 1,
+    "minimumGrams": 12.5,
+    "closingDate": "2027-12-01"
+}
+
+### POST - MinimumGrams als string (400; errors.$.minimumGrams)
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "startedById": 1,
+    "minimumGrams": "1000",
+    "closingDate": "2027-12-01"
+}
+
+### POST - BeanId nul (400; errors.BeanId)
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "beanId": 0,
+    "startedById": 1,
+    "minimumGrams": 1000,
+    "closingDate": "2027-12-01"
+}
+
+### POST - Ongeldige datum (400; errors.$.closingDate)
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "startedById": 1,
+    "minimumGrams": 1000,
+    "closingDate": "2027-02-30"
+}
+
+### POST - Datum in verleden (400; detail: ClosingDate cannot be in the past.)
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "startedById": 1,
+    "minimumGrams": 1000,
+    "closingDate": "2020-01-01"
+}
+
+### PUT - MinimumGrams nul (400; errors.MinimumGrams)
+PUT {{baseUrl}}/api/grouporders/{{createGroupOrder.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "minimumGrams": 0,
+    "closingDate": "2027-12-01"
+}
+
+### PUT - Ontbrekende ClosingDate (400; errors.$)
+PUT {{baseUrl}}/api/grouporders/{{createGroupOrder.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "minimumGrams": 1000
+}
+
+### PUT - Datum in verleden (400; detail: ClosingDate cannot be in the past.)
+PUT {{baseUrl}}/api/grouporders/{{createGroupOrder.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "minimumGrams": 1000,
+    "closingDate": "2020-01-01"
+}
+
+### GET - Niet-bestaande Group Order (404)
+GET {{baseUrl}}/api/grouporders/99999
+
+### GET - Testorder na ongeldige verzoeken (200; minimumGrams 1500, closingDate 2027-12-15)
+GET {{baseUrl}}/api/grouporders/{{createGroupOrder.response.body.$.id}}
+
+### GET - Snapshot na ongeldige verzoeken (200; vergelijk aantal orders en gegevens met snapshot ervoor)
+GET {{baseUrl}}/api/grouporders
+
+### DELETE - Testbestelling verwijderen (204)
+DELETE {{baseUrl}}/api/grouporders/{{createGroupOrder.response.body.$.id}}
+
+### GET - Controleren of bestelling verwijderd is (404)
+GET {{baseUrl}}/api/grouporders/{{createGroupOrder.response.body.$.id}}
+
+# De DELETE-conflicttest voor een bestelling met shares staat in OrderShares.rest.

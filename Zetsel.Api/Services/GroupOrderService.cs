@@ -1,4 +1,5 @@
 using Zetsel.Api.Dtos;
+using Zetsel.Api.Exceptions;
 using Zetsel.Api.Models;
 using Zetsel.Api.Repositories;
 
@@ -47,22 +48,18 @@ public class GroupOrderService : IGroupOrderService
 
     public async Task<GroupOrderDto> CreateAsync(CreateGroupOrderDto dto)
     {
-        if (dto.MinimumGrams <= 0)
-            throw new ArgumentException(
-                "MinimumGrams must be greater than 0.");
-
         if (dto.ClosingDate < DateOnly.FromDateTime(DateTime.Today))
-            throw new ArgumentException(
+            throw new BadRequestException(
                 "ClosingDate cannot be in the past.");
 
         var bean = await _beans.GetByIdAsync(dto.BeanId);
         if (bean is null)
-            throw new ArgumentException(
+            throw new BadRequestException(
                 "BeanId does not exist.");
 
         var startedBy = await _members.GetByIdAsync(dto.StartedById);
         if (startedBy is null)
-            throw new ArgumentException(
+            throw new BadRequestException(
                 "StartedById does not exist.");
 
         var order = new GroupOrder
@@ -91,16 +88,12 @@ public class GroupOrderService : IGroupOrderService
         if (order is null)
             return null;
 
-        if (dto.MinimumGrams <= 0)
-            throw new ArgumentException(
-                "MinimumGrams must be greater than 0.");
-
         if (dto.ClosingDate < DateOnly.FromDateTime(DateTime.Today))
-            throw new ArgumentException(
+            throw new BadRequestException(
                 "ClosingDate cannot be in the past.");
 
         if (order.Status != "Open")
-            throw new InvalidOperationException(
+            throw new ConflictException(
                 "Only open group orders can be updated.");
 
         order.MinimumGrams = dto.MinimumGrams;
@@ -124,7 +117,7 @@ public class GroupOrderService : IGroupOrderService
         var shares = await _shares.FindAsync(s => s.OrderId == id);
 
         if (shares.Count > 0)
-            throw new InvalidOperationException(
+            throw new ConflictException(
                 "Cannot delete a group order with existing shares.");
 
         _orders.Delete(order);
@@ -161,7 +154,7 @@ public class GroupOrderService : IGroupOrderService
             MinimumGrams = order.MinimumGrams,
             ClosingDate = order.ClosingDate,
             Status = order.Status,
-            TotalGrams = shares.Sum(share => share.Grams)
+            TotalGrams = shares.Sum(share => (long)share.Grams)
         };
     }
 }
