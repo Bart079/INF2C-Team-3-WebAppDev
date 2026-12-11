@@ -27,7 +27,8 @@ public record UpdateTastingSignupDto
     [Range(1, int.MaxValue, ErrorMessage = "MemberId must be greater than 0.")]
     public int MemberId { get; init; }
     [Required]
-    [StringLength(50, ErrorMessage = "Status cannot exceed 50 characters.")]
+    [RegularExpression("^(confirmed|waiting)$",
+        ErrorMessage = "Status must be confirmed or waiting.")]
     public string Status { get; init; } = string.Empty;
     [JsonRequired]
     public DateTime SignedUpAt { get; init; }

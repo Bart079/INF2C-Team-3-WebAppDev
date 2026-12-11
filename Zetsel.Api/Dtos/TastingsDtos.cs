@@ -36,6 +36,8 @@ public record CreateTastingDto
     public int Capacity { get; init; }
     public bool Cancelled { get; init; }
     [Required]
+    [RegularExpression("^(available|unavailable|awaiting)$",
+        ErrorMessage = "KeyStatus must be available, unavailable or awaiting.")]
     public string KeyStatus { get; init; } = string.Empty;
 }
 
@@ -51,5 +53,7 @@ public record UpdateTastingDto
     public int Capacity { get; init; }
     public bool Cancelled { get; init; }
     [Required]
+    [RegularExpression("^(available|unavailable|awaiting)$",
+        ErrorMessage = "KeyStatus must be available, unavailable or awaiting.")]
     public string KeyStatus { get; init; } = string.Empty;
 }

@@ -47,7 +47,34 @@ Content-Type: application/json
   "position": 21
 }
 
+### FOUT - Dezelfde bean en positie nogmaals toevoegen (verwacht 409 ConflictException)
+# Seed-tasting 1 bevat deze combinatie al.
+POST {{baseUrl}}/api/TastingLineups
+Content-Type: application/json
+
+{
+  "tastingId": 1,
+  "beanId": 1,
+  "position": 1
+}
+
+### FOUT - Lineup aanpassen naar bestaande bean/positie (verwacht 409 ConflictException)
+# Seed-lineup 2 wordt aangepast naar de bean en positie van seed-lineup 1.
+PUT {{baseUrl}}/api/TastingLineups/2
+Content-Type: application/json
+
+{
+  "tastingId": 1,
+  "beanId": 1,
+  "position": 1
+}
+
+### FOUT - Lineup met scores verwijderen (verwacht 409 ConflictException)
+# In de seeddata verwijst score 1 naar lineup 5.
+DELETE {{baseUrl}}/api/TastingLineups/5
+
 ### Delete a tasting lineup
+# Let op: dit verwijdert seed-lineup 1 als die nog bestaat.
 DELETE {{baseUrl}}/api/TastingLineups/1
 
 ### Update a tasting lineup

@@ -117,7 +117,8 @@ public class TastingSignupService : ITastingSignupService
         var signup = await _signups.GetByIdAsync(id);
         if (signup is null) return null;
 
-        if (await _tastings.GetByIdAsync(dto.TastingId) is null)
+        var tasting = await _tastings.GetByIdAsync(dto.TastingId);
+        if (tasting is null)
             throw new BadRequestException("TastingId does not exist.");
         if (await _members.GetByIdAsync(dto.MemberId) is null)
             throw new BadRequestException("MemberId does not exist.");
@@ -129,6 +130,21 @@ public class TastingSignupService : ITastingSignupService
         if (existing.Count > 0)
             throw new ConflictException(
                 "This member is already signed up for the tasting.");
+
+        if (dto.Status == "confirmed")
+        {
+            var confirmedSignups = await _signups.FindAsync(candidate =>
+                candidate.TastingId == dto.TastingId &&
+                candidate.Status == "confirmed");
+            var currentSignupCountsForCapacity =
+                signup.TastingId == dto.TastingId &&
+                signup.Status == "confirmed";
+            var confirmedCount = confirmedSignups.Count -
+                (currentSignupCountsForCapacity ? 1 : 0);
+
+            if (confirmedCount >= tasting.Capacity)
+                throw new BadRequestException("Tasting is full.");
+        }
 
         signup.TastingId = dto.TastingId;
         signup.MemberId = dto.MemberId;
