@@ -34,3 +34,76 @@ Content-Type: application/json
   "cancelled": false,
   "keyStatus": "available"
 }
+
+### FOUT - Ongeldige HostId bij aanmaken (verwacht 400 BadRequestException)
+# Deze HostId bestaat niet; de service hoort de request af te wijzen.
+POST {{baseUrl}}/api/Tastings
+Content-Type: application/json
+
+{
+  "hostId": 99999,
+  "date": "2027-01-10",
+  "time": "19:00:00",
+  "capacity": 8,
+  "cancelled": false,
+  "keyStatus": "available"
+}
+
+### FOUT - Capaciteit nul (verwacht 400 DTO-validatie)
+# De Range-validatie hoort dit af te wijzen voordat de service wordt aangeroepen.
+POST {{baseUrl}}/api/Tastings
+Content-Type: application/json
+
+{
+  "hostId": 1,
+  "date": "2027-01-10",
+  "time": "19:00:00",
+  "capacity": 0,
+  "cancelled": false,
+  "keyStatus": "available"
+}
+
+### FOUT - Ongeldige HostId bij aanpassen (verwacht 400 BadRequestException)
+# Vereist dat tasting 1 bestaat; de update mag de host niet aanpassen.
+PUT {{baseUrl}}/api/Tastings/1
+Content-Type: application/json
+
+{
+  "hostId": 99999,
+  "date": "2027-01-10",
+  "time": "19:00:00",
+  "capacity": 8,
+  "cancelled": false,
+  "keyStatus": "available"
+}
+
+### FOUT - Ongeldige KeyStatus (verwacht 400 DTO-validatie)
+POST {{baseUrl}}/api/Tastings
+Content-Type: application/json
+
+{
+  "hostId": 1,
+  "date": "2027-01-10",
+  "time": "19:00:00",
+  "capacity": 8,
+  "cancelled": false,
+  "keyStatus": "maybe"
+}
+
+### FOUT - Ongeldige KeyStatus bij aanpassen (verwacht 400 DTO-validatie)
+# Vereist dat tasting 1 bestaat.
+PUT {{baseUrl}}/api/Tastings/1
+Content-Type: application/json
+
+{
+  "hostId": 1,
+  "date": "2027-01-10",
+  "time": "19:00:00",
+  "capacity": 8,
+  "cancelled": false,
+  "keyStatus": "maybe"
+}
+
+### FOUT - Tasting met lineups/signups verwijderen (verwacht 409 ConflictException)
+# Seed-tasting 1 heeft afhankelijke lineups en signups; deze request hoort niets te verwijderen.
+DELETE {{baseUrl}}/api/Tastings/1
