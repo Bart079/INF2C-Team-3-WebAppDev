@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Zetsel.Api.Dtos;
 
 public record TastingScoreDto
@@ -11,15 +13,21 @@ public record TastingScoreDto
 
 public record CreateTastingScoreDto
 {
-    public int LineupId { get; init; } 
+    [Range(1, int.MaxValue, ErrorMessage = "LineupId must be greater than 0.")]
+    public int LineupId { get; init; }
+    [Range(1, int.MaxValue, ErrorMessage = "MemberId must be greater than 0.")]
     public int MemberId { get; init; }
+    [Range(1, 10, ErrorMessage = "Points must be between 1 and 10.")]
     public int Points { get; init; }
     public string? Remark { get; init; } = string.Empty;
 }
 public record UpdateTastingScoreDto
 {
-    public int LineupId { get; init; } 
+    [Range(1, int.MaxValue, ErrorMessage = "LineupId must be greater than 0.")]
+    public int LineupId { get; init; }
+    [Range(1, int.MaxValue, ErrorMessage = "MemberId must be greater than 0.")]
     public int MemberId { get; init; }
+    [Range(1, 10, ErrorMessage = "Points must be between 1 and 10.")]
     public int Points { get; init; }
     public string? Remark { get; init; } = string.Empty;
 }

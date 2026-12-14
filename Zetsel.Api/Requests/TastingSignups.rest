@@ -1,26 +1,81 @@
 @baseUrl = http://localhost:5172
 
-### Get all tasting signups
+# Test op de seeddatabase: tasting 1 en signups 1 en 2 moeten bestaan.
+# Voer de requests apart uit. FOUT-requests horen geen gegevens te wijzigen.
+
+### 1. Lezen - alle signups
 GET {{baseUrl}}/api/TastingSignups
 
-### Get a tasting signup by ID
+### 1. Lezen - signup 1
 GET {{baseUrl}}/api/TastingSignups/1
 
-### Create a tasting signup
+### 2. FOUT - Dubbele signup aanmaken (verwacht 409 ConflictException)
+# Signup 1 is al voor tasting 1 door member 1 aangemaakt.
+POST {{baseUrl}}/api/TastingSignups
+Content-Type: application/json
+
+{
+  "tastingId": 1,
+  "memberId": 1
+}
+
+### 2. FOUT - Signup dupliceren met PUT (verwacht 409 ConflictException)
+# Signup 2 wordt gewijzigd naar dezelfde tasting/member-combinatie als signup 1.
+PUT {{baseUrl}}/api/TastingSignups/2
+Content-Type: application/json
+
+{
+  "tastingId": 1,
+  "memberId": 1,
+  "status": "confirmed",
+  "signedUpAt": "2026-10-10T12:00:00Z"
+}
+
+### 3. FOUT - Niet-bestaande TastingId bij aanmaken (verwacht 400 BadRequestException)
+POST {{baseUrl}}/api/TastingSignups
+Content-Type: application/json
+
+{
+  "tastingId": 99999,
+  "memberId": 1
+}
+
+### 3. FOUT - Niet-bestaande MemberId bij aanpassen (verwacht 400 BadRequestException)
+PUT {{baseUrl}}/api/TastingSignups/1
+Content-Type: application/json
+
+{
+  "tastingId": 1,
+  "memberId": 99999,
+  "status": "confirmed",
+  "signedUpAt": "2026-10-10T12:00:00Z"
+}
+
+### 3. FOUT - Ongeldige Signup Status (verwacht 400 DTO-validatie)
+# Alleen confirmed en waiting zijn toegestane statussen.
+PUT {{baseUrl}}/api/TastingSignups/1
+Content-Type: application/json
+
+{
+  "tastingId": 1,
+  "memberId": 1,
+  "status": "maybe",
+  "signedUpAt": "2026-10-10T12:00:00Z"
+}
+
+### 4. Signup aanmaken - geldige POST (maakt een blijvende signup aan)
+# Create vraagt alleen tastingId en memberId; de API bepaalt status en SignedUpAt.
+# Deze combinatie bestaat in de seeddata nog niet. Opnieuw uitvoeren geeft 409.
 POST {{baseUrl}}/api/TastingSignups
 Content-Type: application/json
 
 {
   "tastingId": 5,
-  "memberId": 1,
-  "status": "confirmed",
-  "signedUpAt": "2026-11-06T12:00:00Z"
+  "memberId": 4
 }
 
-### Delete a tasting signup
-DELETE {{baseUrl}}/api/TastingSignups/1
-
-### Update a tasting signup
+### 5. Signup aanpassen - geldige PUT (wijzigt signup 1)
+# Tasting 5 bestaat; member 1 is daar nog niet ingeschreven in de seeddata.
 PUT {{baseUrl}}/api/TastingSignups/1
 Content-Type: application/json
 
@@ -30,3 +85,7 @@ Content-Type: application/json
   "status": "confirmed",
   "signedUpAt": "2026-11-06T12:00:00Z"
 }
+
+### 6. Signup verwijderen - verwijdert signup 1 definitief
+# Voer alleen uit als je de seeddata bewust wilt aanpassen.
+DELETE {{baseUrl}}/api/TastingSignups/1

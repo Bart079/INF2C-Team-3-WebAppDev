@@ -1,4 +1,5 @@
 using Zetsel.Api.Dtos;
+using Zetsel.Api.Exceptions;
 using Zetsel.Api.Models;
 using Zetsel.Api.Repositories;
 
@@ -7,10 +8,17 @@ namespace Zetsel.Api.Services;
 public class TastingScoreService : ITastingScoreService
 {
     private readonly IRepository<TastingScore> _scores;
+    private readonly IRepository<TastingLineup> _lineups;
+    private readonly IRepository<Member> _members;
 
-    public TastingScoreService(IRepository<TastingScore> scores)
+    public TastingScoreService(
+        IRepository<TastingScore> scores,
+        IRepository<TastingLineup> lineups,
+        IRepository<Member> members)
     {
         _scores = scores;
+        _lineups = lineups;
+        _members = members;
     }
 
     public async Task<List<TastingScoreDto>> GetAllAsync()
@@ -32,6 +40,18 @@ public class TastingScoreService : ITastingScoreService
 
     public async Task<TastingScoreDto> CreateAsync(CreateTastingScoreDto dto)
     {
+        if (await _lineups.GetByIdAsync(dto.LineupId) is null)
+            throw new BadRequestException("LineupId does not exist.");
+        if (await _members.GetByIdAsync(dto.MemberId) is null)
+            throw new BadRequestException("MemberId does not exist.");
+
+        var existing = await _scores.FindAsync(score =>
+            score.LineupId == dto.LineupId &&
+            score.MemberId == dto.MemberId);
+        if (existing.Count > 0)
+            throw new ConflictException(
+                "This member already scored this tasting lineup.");
+
         var score = new TastingScore
         {
             LineupId = dto.LineupId,
@@ -64,6 +84,19 @@ public class TastingScoreService : ITastingScoreService
     {
         var score = await _scores.GetByIdAsync(id);
         if (score is null) return null;
+
+        if (await _lineups.GetByIdAsync(dto.LineupId) is null)
+            throw new BadRequestException("LineupId does not exist.");
+        if (await _members.GetByIdAsync(dto.MemberId) is null)
+            throw new BadRequestException("MemberId does not exist.");
+
+        var existing = await _scores.FindAsync(candidate =>
+            candidate.Id != id &&
+            candidate.LineupId == dto.LineupId &&
+            candidate.MemberId == dto.MemberId);
+        if (existing.Count > 0)
+            throw new ConflictException(
+                "This member already scored this tasting lineup.");
 
         score.LineupId = dto.LineupId;
         score.MemberId = dto.MemberId;

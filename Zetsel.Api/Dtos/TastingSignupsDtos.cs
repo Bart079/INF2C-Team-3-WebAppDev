@@ -1,3 +1,6 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
+
 namespace Zetsel.Api.Dtos;
 
 public record TastingSignupDto
@@ -12,13 +15,21 @@ public record TastingSignupDto
 
 public record CreateTastingSignupDto
 {
-    public int TastingId { get; init; } 
+    [Range(1, int.MaxValue, ErrorMessage = "TastingId must be greater than 0.")]
+    public int TastingId { get; init; }
+    [Range(1, int.MaxValue, ErrorMessage = "MemberId must be greater than 0.")]
     public int MemberId { get; init; }
 }
 public record UpdateTastingSignupDto
 {
-    public int TastingId { get; init; } 
+    [Range(1, int.MaxValue, ErrorMessage = "TastingId must be greater than 0.")]
+    public int TastingId { get; init; }
+    [Range(1, int.MaxValue, ErrorMessage = "MemberId must be greater than 0.")]
     public int MemberId { get; init; }
+    [Required]
+    [RegularExpression("^(confirmed|waiting)$",
+        ErrorMessage = "Status must be confirmed or waiting.")]
     public string Status { get; init; } = string.Empty;
+    [JsonRequired]
     public DateTime SignedUpAt { get; init; }
 }

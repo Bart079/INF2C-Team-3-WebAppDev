@@ -1,4 +1,5 @@
 using Zetsel.Api.Dtos;
+using Zetsel.Api.Exceptions;
 using Zetsel.Api.Models;
 using Zetsel.Api.Repositories;
 
@@ -7,10 +8,20 @@ namespace Zetsel.Api.Services;
 public class TastingLineupService : ITastingLineupService
 {
     private readonly IRepository<TastingLineup> _lineups;
+    private readonly IRepository<Tasting> _tastings;
+    private readonly IRepository<Bean> _beans;
+    private readonly IRepository<TastingScore> _scores;
 
-    public TastingLineupService(IRepository<TastingLineup> lineups)
+    public TastingLineupService(
+        IRepository<TastingLineup> lineups,
+        IRepository<Tasting> tastings,
+        IRepository<Bean> beans,
+        IRepository<TastingScore> scores)
     {
         _lineups = lineups;
+        _tastings = tastings;
+        _beans = beans;
+        _scores = scores;
     }
 
     public async Task<List<TastingLineupDto>> GetAllAsync()
@@ -32,6 +43,18 @@ public class TastingLineupService : ITastingLineupService
     
     public async Task<TastingLineupDto> CreateAsync(CreateTastingLineupDto dto)
     {
+        if (await _tastings.GetByIdAsync(dto.TastingId) is null)
+            throw new BadRequestException("TastingId does not exist.");
+        if (await _beans.GetByIdAsync(dto.BeanId) is null)
+            throw new BadRequestException("BeanId does not exist.");
+
+        var existing = await _lineups.FindAsync(lineup =>
+            lineup.TastingId == dto.TastingId &&
+            (lineup.BeanId == dto.BeanId || lineup.Position == dto.Position));
+        if (existing.Count > 0)
+            throw new ConflictException(
+                "A bean or position already exists in this tasting lineup.");
+
         var lineup = new TastingLineup
         {
             TastingId = dto.TastingId,
@@ -52,6 +75,11 @@ public class TastingLineupService : ITastingLineupService
         var lineup = await _lineups.GetByIdAsync(id);
         if (lineup is null) return false;
 
+        var scores = await _scores.FindAsync(score => score.LineupId == id);
+        if (scores.Count > 0)
+            throw new ConflictException(
+                "Cannot delete a tasting lineup with existing scores.");
+
         _lineups.Delete(lineup);
         await _lineups.SaveChangesAsync();
 
@@ -62,6 +90,19 @@ public class TastingLineupService : ITastingLineupService
     {
         var lineup = await _lineups.GetByIdAsync(id);
         if (lineup is null) return null;
+
+        if (await _tastings.GetByIdAsync(dto.TastingId) is null)
+            throw new BadRequestException("TastingId does not exist.");
+        if (await _beans.GetByIdAsync(dto.BeanId) is null)
+            throw new BadRequestException("BeanId does not exist.");
+
+        var existing = await _lineups.FindAsync(candidate =>
+            candidate.Id != id &&
+            candidate.TastingId == dto.TastingId &&
+            (candidate.BeanId == dto.BeanId || candidate.Position == dto.Position));
+        if (existing.Count > 0)
+            throw new ConflictException(
+                "A bean or position already exists in this tasting lineup.");
 
         lineup.TastingId = dto.TastingId;
         lineup.BeanId = dto.BeanId;

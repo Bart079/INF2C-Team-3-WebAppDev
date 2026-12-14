@@ -6,6 +6,30 @@ GET {{baseUrl}}/api/TastingScores
 ### Get a tasting score by ID
 GET {{baseUrl}}/api/TastingScores/1
 
+### FOUT - Dezelfde member scoort dezelfde lineup nogmaals (verwacht 409 ConflictException)
+# De combinatie uit score 1 bestaat al.
+POST {{baseUrl}}/api/TastingScores
+Content-Type: application/json
+
+{
+  "lineupId": 5,
+  "memberId": 2,
+  "points": 8,
+  "remark": "Duplicate test"
+}
+
+### FOUT - Score aanpassen naar bestaande lineup/member (verwacht 409 ConflictException)
+# Seed-score 2 wordt aangepast naar de combinatie van seed-score 1.
+PUT {{baseUrl}}/api/TastingScores/2
+Content-Type: application/json
+
+{
+  "lineupId": 5,
+  "memberId": 2,
+  "points": 8,
+  "remark": "Duplicate update test"
+}
+
 ### Create a tasting score
 POST {{baseUrl}}/api/TastingScores
 Content-Type: application/json
@@ -17,7 +41,54 @@ Content-Type: application/json
   "remark": "Smooth taste with a chocolate finish"
 }
 
+### FOUT - Ongeldige LineupId bij aanmaken (verwacht 400 BadRequestException)
+POST {{baseUrl}}/api/TastingScores
+Content-Type: application/json
+
+{
+  "lineupId": 99999,
+  "memberId": 1,
+  "points": 8,
+  "remark": "Test"
+}
+
+### FOUT - Ongeldige MemberId bij aanpassen (verwacht 400 BadRequestException)
+# Vereist dat score 1 en lineup 1 bestaan; voer uit vóór de DELETE hieronder.
+PUT {{baseUrl}}/api/TastingScores/1
+Content-Type: application/json
+
+{
+  "lineupId": 1,
+  "memberId": 99999,
+  "points": 8,
+  "remark": "Test"
+}
+
+### FOUT - Points buiten de range bij aanmaken (verwacht 400 DTO-validatie)
+POST {{baseUrl}}/api/TastingScores
+Content-Type: application/json
+
+{
+  "lineupId": 4,
+  "memberId": 1,
+  "points": 11,
+  "remark": "Invalid points test"
+}
+
+### FOUT - Points buiten de range bij aanpassen (verwacht 400 DTO-validatie)
+# Vereist dat score 1 bestaat.
+PUT {{baseUrl}}/api/TastingScores/1
+Content-Type: application/json
+
+{
+  "lineupId": 4,
+  "memberId": 1,
+  "points": 0,
+  "remark": "Invalid points test"
+}
+
 ### Delete a tasting score
+# Let op: dit verwijdert seed-score 1 als die nog bestaat.
 DELETE {{baseUrl}}/api/TastingScores/1
 
 ### Update a tasting score
