@@ -48,7 +48,7 @@ public class GroupOrderService : IGroupOrderService
 
     public async Task<GroupOrderDto> CreateAsync(CreateGroupOrderDto dto)
     {
-        if (dto.ClosingDate < DateOnly.FromDateTime(DateTime.Today))
+        if (dto.ClosingDate < GroupOrderDatePolicy.Today)
             throw new BadRequestException(
                 "ClosingDate cannot be in the past.");
 
@@ -88,18 +88,19 @@ public class GroupOrderService : IGroupOrderService
         if (order is null)
             return null;
 
-        if (dto.ClosingDate < DateOnly.FromDateTime(DateTime.Today))
+        if (dto.ClosingDate < GroupOrderDatePolicy.Today)
             throw new BadRequestException(
                 "ClosingDate cannot be in the past.");
 
-        if (order.Status != "Open")
+        if (!GroupOrderDatePolicy.IsOpen(order, GroupOrderDatePolicy.Today))
             throw new ConflictException(
                 "Only open group orders can be updated.");
 
         order.MinimumGrams = dto.MinimumGrams;
         order.ClosingDate = dto.ClosingDate;
 
-        _orders.Update(order);
+        // The entity is tracked; only changed properties should be persisted.
+        // Do not overwrite a status changed by the background service.
         await _orders.SaveChangesAsync();
 
         var shares = await _shares.FindAsync(s => s.OrderId == id, s => s.Member);
@@ -153,7 +154,7 @@ public class GroupOrderService : IGroupOrderService
             OrderShares = shares.Select(OrderShareService.ToDto).ToList(),
             MinimumGrams = order.MinimumGrams,
             ClosingDate = order.ClosingDate,
-            Status = order.Status,
+            Status = GroupOrderDatePolicy.EffectiveStatus(order, GroupOrderDatePolicy.Today),
             TotalGrams = shares.Sum(share => (long)share.Grams)
         };
     }

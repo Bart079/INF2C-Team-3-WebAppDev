@@ -1,0 +1,142 @@
+@baseUrl = http://localhost:5172
+# Alleen uitvoeren tegen de lokale testdatabase (Data/Zetsel.db).
+# Voer de requests per fase uit, NIET alle requests achter elkaar.
+# Vereist: Bean 1 en Members 1 en 2 bestaan; controleer dit met GET indien nodig.
+# De REST Client moet in Nederlandse tijd draaien; vervang de datum anders handmatig.
+# Begin elke nieuwe testronde met een nieuwe order en share.
+
+# ============================================================
+# FASE 1 - Testgegevens aanmaken en sluitingsdag controleren
+# ============================================================
+
+### 1. Maak een testorder (201, Open; sluitingsdatum vandaag)
+# @name closingTestOrder
+POST {{baseUrl}}/api/grouporders
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "startedById": 1,
+    "minimumGrams": 1000,
+    "closingDate": "{{$localDatetime 'YYYY-MM-DD'}}"
+}
+
+### 2. Voeg een aandeel toe (201)
+# @name closingTestShare
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "orderId": {{closingTestOrder.response.body.$.id}},
+    "memberId": 1,
+    "grams": 200
+}
+
+### 3. GET - Open op de sluitingsdag (200, Open, minimumGrams 1000, totalGrams 200)
+GET {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
+
+# ============================================================
+# FASE 2 - VERPLICHTE handmatige SQLite-stap
+# ============================================================
+# Noteer de echte order-ID uit request 1 en share-ID uit request 2.
+# Open de database die de draaiende API gebruikt (normaal Zetsel.Api/Data/Zetsel.db).
+# Voer onderstaande SQL uit in een SQLite-tool, NIET in de REST Client.
+# Vervang <ORDER_ID> en <SHARE_ID> door de echte numerieke ID's.
+# Controleer eerst of dit uitsluitend de nieuwe testgegevens zijn:
+# SELECT Id, ClosingDate, Status, MinimumGrams FROM GroupOrders WHERE Id = <ORDER_ID>;
+# SELECT Id, OrderId, MemberId, Grams FROM OrderShares WHERE OrderId = <ORDER_ID>;
+# Verwacht: Open, minimumGrams 1000, precies de testshare met 200 gram.
+# UPDATE GroupOrders SET ClosingDate = '2020-01-01' WHERE Id = <ORDER_ID> AND Status = 'Open';
+# Sla de wijziging op/commit de transactie. Sluit een eventuele open schrijftransactie.
+# SELECT Id, ClosingDate, Status FROM GroupOrders WHERE Id = <ORDER_ID>;
+# Verwacht: ClosingDate 2020-01-01, status Open of (als de worker al draaide) Closed.
+# Laat de API draaien. Doe fase 3 pas nadat de datumwijziging is bevestigd.
+
+# ============================================================
+# FASE 3 - Verlopen order: status en business rules controleren
+# ============================================================
+
+### 4. GET - Effectieve status (200, Closed)
+GET {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
+
+# STOP als request 4 niet 200 met status Closed en datum 2020-01-01 geeft.
+# Controleer dan eerst de database en de ID. Voer de DELETE-test nog niet uit.
+
+### 5. POST - Deelnemen na sluitingsdatum (409)
+POST {{baseUrl}}/api/ordershares
+Content-Type: application/json
+
+{
+    "orderId": {{closingTestOrder.response.body.$.id}},
+    "memberId": 2,
+    "grams": 100
+}
+
+### 6. PUT - Verlopen order wijzigen (409; nieuwe datum is geldig)
+PUT {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "minimumGrams": 1500,
+    "closingDate": "{{$localDatetime 'YYYY-MM-DD'}}"
+}
+
+### 7. PUT - Verlopen share wijzigen (409)
+PUT {{baseUrl}}/api/ordershares/{{closingTestShare.response.body.$.id}}
+Content-Type: application/json
+
+{
+    "grams": 500
+}
+
+### 8. DELETE - Verlopen share verwijderen (409, NIET 204)
+DELETE {{baseUrl}}/api/ordershares/{{closingTestShare.response.body.$.id}}
+
+### 9. GET - Geen wijzigingen opgeslagen (200, Closed, 1000 minimumGrams, 200 totalGrams, een share)
+GET {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
+
+### 10. GET - De oorspronkelijke share bestaat nog (200, grams 200)
+GET {{baseUrl}}/api/ordershares/{{closingTestShare.response.body.$.id}}
+
+# ============================================================
+# FASE 4 - Background Service controleren (nog geen cleanup)
+# ============================================================
+# Controleer in SQLite de opgeslagen status, niet alleen de API-response:
+# SELECT Id, Status, ClosingDate FROM GroupOrders WHERE Id = <ORDER_ID>;
+# Wacht zo nodig op de volgende worker-run (standaard elke 5 minuten).
+# Verwacht: Status Closed, ClosingDate 2020-01-01; controleer ook de backendlog.
+# Optionele opstarttest: stop de API, zet uitsluitend deze testorder terug op Open
+# (datum blijft 2020-01-01), commit en start de API opnieuw.
+# UPDATE GroupOrders SET Status = 'Open' WHERE Id = <ORDER_ID> AND ClosingDate = '2020-01-01';
+# Controleer daarna opnieuw in SQLite of de status Closed is geworden.
+
+# ============================================================
+# FASE 5 - Cleanup voorbereiden in SQLite
+# ============================================================
+# Heropen uitsluitend de tijdelijke testorder en geef deze een toekomstige datum.
+# UPDATE GroupOrders SET Status = 'Open', ClosingDate = date('now', 'localtime', '+1 day') WHERE Id = <ORDER_ID>;
+# Sla de wijziging op/commit. Controleer of de order bestaat en Open is.
+# Als een eerder mislukte testronde extra shares heeft aangemaakt, ruim die op
+# via de API nadat de tijdelijke order is heropend; gebruik hun werkelijke ID's.
+
+### 11. GET - Testorder klaar voor cleanup (200, Open)
+GET {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
+
+### 12. GET - Testshare bestaat nog (200)
+GET {{baseUrl}}/api/ordershares/{{closingTestShare.response.body.$.id}}
+
+# Als request 12 al 404 geeft, bestaat deze share niet meer: sla request 13 over.
+# Als request 11 al 404 geeft, bestaat deze order niet meer: sla request 14 over.
+# Gebruik geen oude requestreferenties van een andere testronde.
+
+### 13. DELETE - Testshare opruimen (204 als deze nog bestaat)
+DELETE {{baseUrl}}/api/ordershares/{{closingTestShare.response.body.$.id}}
+
+### 14. DELETE - Testorder opruimen (204 als deze nog bestaat en geen shares heeft)
+DELETE {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
+
+### 15. GET - Cleanup share controleren (404)
+GET {{baseUrl}}/api/ordershares/{{closingTestShare.response.body.$.id}}
+
+### 16. GET - Cleanup order controleren (404)
+GET {{baseUrl}}/api/grouporders/{{closingTestOrder.response.body.$.id}}
