@@ -27,7 +27,6 @@ export function CreateTastingPage() {
             </p>
 
             <img
-                className="row_of_coffee_cups"
                 src={coffeeCupsBeansImage}
                 alt="Row of coffee cups with coffee beans"
             />

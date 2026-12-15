@@ -37,7 +37,7 @@ export function TastingsPage() {
     return (
         
         <div >
-            <section className="tasting_intro">
+            <section>
                 <h1 className="title">Tastings</h1>
                 <h3 className="sub">
                 Join us for an amazing coffee tasting experience
