@@ -26,7 +26,7 @@ public class TastingScoreService : ITastingScoreService
         var scores = await _scores.GetAllAsync(
             score => score.Lineup,
             score => score.Member);
-        return scores.Select(ToDto).ToList();
+        return scores.Select(TastingScoreMapper.ToDto).ToList();
     }
 
     public async Task<TastingScoreDto?> GetByIdAsync(int id)
@@ -35,15 +35,13 @@ public class TastingScoreService : ITastingScoreService
             id,
             score => score.Lineup,
             score => score.Member);
-        return score is null ? null : ToDto(score);
+        return score is null ? null : TastingScoreMapper.ToDto(score);
     }
 
     public async Task<TastingScoreDto> CreateAsync(CreateTastingScoreDto dto)
     {
-        if (await _lineups.GetByIdAsync(dto.LineupId) is null)
-            throw new BadRequestException("LineupId does not exist.");
-        if (await _members.GetByIdAsync(dto.MemberId) is null)
-            throw new BadRequestException("MemberId does not exist.");
+        await GetRequiredLineupAsync(dto.LineupId);
+        await GetRequiredMemberAsync(dto.MemberId);
 
         var existing = await _scores.FindAsync(score =>
             score.LineupId == dto.LineupId &&
@@ -85,10 +83,8 @@ public class TastingScoreService : ITastingScoreService
         var score = await _scores.GetByIdAsync(id);
         if (score is null) return null;
 
-        if (await _lineups.GetByIdAsync(dto.LineupId) is null)
-            throw new BadRequestException("LineupId does not exist.");
-        if (await _members.GetByIdAsync(dto.MemberId) is null)
-            throw new BadRequestException("MemberId does not exist.");
+        await GetRequiredLineupAsync(dto.LineupId);
+        await GetRequiredMemberAsync(dto.MemberId);
 
         var existing = await _scores.FindAsync(candidate =>
             candidate.Id != id &&
@@ -108,19 +104,19 @@ public class TastingScoreService : ITastingScoreService
 
 
 
-    private static TastingScoreDto ToDto(TastingScore score) => new()
+    private async Task<TastingLineup> GetRequiredLineupAsync(int lineupId)
     {
-        Id = score.Id,
-        Points = score.Points,
-        Remark = score.Remark,
-        Lineup = ToLineupReferenceDto(score.Lineup),
-        Member = TastingService.ToMemberDto(score.Member)
-    };
+        var lineup = await _lineups.GetByIdAsync(lineupId);
+        if (lineup is null)
+            throw new BadRequestException("LineupId does not exist.");
+        return lineup;
+    }
 
-    private static TastingLineupReferenceDto ToLineupReferenceDto(
-        TastingLineup lineup) => new()
+    private async Task<Member> GetRequiredMemberAsync(int memberId)
     {
-        Id = lineup.Id,
-        Position = lineup.Position
-    };
+        var member = await _members.GetByIdAsync(memberId);
+        if (member is null)
+            throw new BadRequestException("MemberId does not exist.");
+        return member;
+    }
 }

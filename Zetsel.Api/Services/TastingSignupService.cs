@@ -28,7 +28,7 @@ public class TastingSignupService : ITastingSignupService
             signup => signup.Member);
         var queuePositions = GetQueuePositions(signups);
         return signups
-            .Select(signup => ToDto(
+            .Select(signup => TastingSignupMapper.ToDto(
                 signup,
                 queuePositions.TryGetValue(signup.Id, out var position)
                     ? position
@@ -49,7 +49,7 @@ public class TastingSignupService : ITastingSignupService
 
         var signups = await _signups.GetAllAsync();
         var queuePositions = GetQueuePositions(signups);
-        return ToDto(
+        return TastingSignupMapper.ToDto(
             signup,
             queuePositions.TryGetValue(signup.Id, out var position)
                 ? position
@@ -58,11 +58,8 @@ public class TastingSignupService : ITastingSignupService
 
     public async Task<TastingSignupDto?> CreateAsync(CreateTastingSignupDto dto)
     {
-        var tasting = await _tastings.GetByIdAsync(dto.TastingId);
-        if (tasting is null)
-            throw new BadRequestException("TastingId does not exist.");
-        if (await _members.GetByIdAsync(dto.MemberId) is null)
-            throw new BadRequestException("MemberId does not exist.");
+        var tasting = await GetRequiredTastingAsync(dto.TastingId);
+        await GetRequiredMemberAsync(dto.MemberId);
 
         var existing = await _signups.FindAsync(signup =>
             signup.TastingId == dto.TastingId &&
@@ -117,11 +114,8 @@ public class TastingSignupService : ITastingSignupService
         var signup = await _signups.GetByIdAsync(id);
         if (signup is null) return null;
 
-        var tasting = await _tastings.GetByIdAsync(dto.TastingId);
-        if (tasting is null)
-            throw new BadRequestException("TastingId does not exist.");
-        if (await _members.GetByIdAsync(dto.MemberId) is null)
-            throw new BadRequestException("MemberId does not exist.");
+        var tasting = await GetRequiredTastingAsync(dto.TastingId);
+        await GetRequiredMemberAsync(dto.MemberId);
 
         var existing = await _signups.FindAsync(candidate =>
             candidate.Id != id &&
@@ -170,15 +164,19 @@ public class TastingSignupService : ITastingSignupService
                 }))
             .ToDictionary(entry => entry.Id, entry => entry.Position);
 
-    private static TastingSignupDto ToDto(
-        TastingSignup signup,
-        int? queuePosition = null) => new()
+    private async Task<Tasting> GetRequiredTastingAsync(int tastingId)
     {
-        Id = signup.Id,
-        Status = signup.Status,
-        SignedUpAt = signup.SignedUpAt,
-        QueuePosition = queuePosition,
-        Tasting = TastingService.ToReferenceDto(signup.Tasting),
-        Member = TastingService.ToMemberDto(signup.Member)
-    };
+        var tasting = await _tastings.GetByIdAsync(tastingId);
+        if (tasting is null)
+            throw new BadRequestException("TastingId does not exist.");
+        return tasting;
+    }
+
+    private async Task<Member> GetRequiredMemberAsync(int memberId)
+    {
+        var member = await _members.GetByIdAsync(memberId);
+        if (member is null)
+            throw new BadRequestException("MemberId does not exist.");
+        return member;
+    }
 }

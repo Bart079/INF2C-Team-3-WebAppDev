@@ -27,20 +27,18 @@ public class TastingService : ITastingService
     public async Task<List<TastingDto>> GetAllAsync()
     {
         var tastings = await _tastings.GetAllAsync(tasting => tasting.Host);
-        return tastings.Select(ToDto).ToList();
+        return tastings.Select(TastingMapper.ToDto).ToList();
     }
 
     public async Task<TastingDto?> GetByIdAsync(int id)
     {
         var tasting = await _tastings.GetByIdAsync(id, tasting => tasting.Host);
-        return tasting is null ? null : ToDto(tasting);
+        return tasting is null ? null : TastingMapper.ToDto(tasting);
     }
 
     public async Task<TastingDto> CreateAsync(CreateTastingDto dto)
     {
-        var host = await _members.GetByIdAsync(dto.HostId);
-        if (host is null)
-            throw new BadRequestException("HostId does not exist.");
+        var host = await GetRequiredMemberAsync(dto.HostId);
 
         var tasting = new Tasting
         {
@@ -86,9 +84,7 @@ public class TastingService : ITastingService
         var tasting = await _tastings.GetByIdAsync(id);
         if (tasting is null) return null;
 
-        var host = await _members.GetByIdAsync(dto.HostId);
-        if (host is null)
-            throw new BadRequestException("HostId does not exist.");
+        await GetRequiredMemberAsync(dto.HostId);
 
         tasting.HostId = dto.HostId;
         tasting.Date = dto.Date;
@@ -100,32 +96,11 @@ public class TastingService : ITastingService
         return await GetByIdAsync(tasting.Id);
     }
 
-    internal static TastingReferenceDto ToReferenceDto(Tasting tasting) => new()
+    private async Task<Member> GetRequiredMemberAsync(int memberId)
     {
-        Id = tasting.Id,
-        Date = tasting.Date,
-        Time = tasting.Time,
-        Capacity = tasting.Capacity,
-        Cancelled = tasting.Cancelled,
-        KeyStatus = tasting.KeyStatus
-    };
-
-    private static TastingDto ToDto(Tasting tasting) => new()
-    {
-        Id = tasting.Id,
-        Date = tasting.Date,
-        Time = tasting.Time,
-        Capacity = tasting.Capacity,
-        Cancelled = tasting.Cancelled,
-        KeyStatus = tasting.KeyStatus,
-        Host = ToMemberDto(tasting.Host)
-    };
-
-    internal static MemberDto ToMemberDto(Member member) => new()
-    {
-        Id = member.Id,
-        Username = member.Username,
-        IsCommittee = member.IsCommittee
-    };
-
+        var member = await _members.GetByIdAsync(memberId);
+        if (member is null)
+            throw new BadRequestException("HostId does not exist.");
+        return member;
+    }
 }

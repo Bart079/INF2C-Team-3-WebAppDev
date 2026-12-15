@@ -1,138 +1,22 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router";
-import { useAuth } from "../../auth/AuthContext";
-import * as beansApi from "../../api/Beans";
-import * as tastingLineupsApi from "../../api/TastingLineups";
-import * as tastingsApi from "../../api/Tastings";
-import { useFetch } from "../../hooks/useFetch";
+import { useCreateTasting } from "./useCreateTasting";
 import "../../css/styles.css";
 import "../../css/tastings.css";
 import coffeeCupsBeansImage from "../../assets/row_of_coffee_cups_with_beans.jpg";
 
-type CreateFeedback = {
-    type: "success" | "error";
-    message: string;
-    tastingId?: number;
-};
-
 export function CreateTastingPage() {
-    const { user } = useAuth();
-    const {
-        data: beans,
-        loading: beansLoading,
-        error: beansError,
-    } = useFetch(beansApi.getAll, []);
-    const availableBeans = beans ?? [];
-    const [amountOfBeans, setAmountOfBeans] = useState(1);
-    const [beanIds, setBeanIds] = useState<Array<number | "">>([""]);
-    const [saving, setSaving] = useState(false);
-    const [feedback, setFeedback] = useState<CreateFeedback | null>(null);
-
-    function changeAmountOfBeans(event: ChangeEvent<HTMLInputElement>) {
-        const amount = Math.max(0, Math.floor(Number(event.currentTarget.value)));
-        setAmountOfBeans(amount);
-        setBeanIds((current) =>
-            Array.from({ length: amount }, (_, index) => current[index] ?? ""),
-        );
-    }
-
-    function changeBean(index: number, value: string) {
-        setBeanIds((current) =>
-            current.map((beanId, currentIndex) =>
-                currentIndex === index
-                    ? value === ""
-                        ? ""
-                        : Number(value)
-                    : beanId,
-            ),
-        );
-    }
-
-    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        const form = event.currentTarget;
-        setFeedback(null);
-
-        if (!user) {
-            setFeedback({
-                type: "error",
-                message: "You need to log in before creating a tasting.",
-            });
-            return;
-        }
-
-        const formData = new FormData(form);
-        const dateTimeValue = String(formData.get("tastingTime") ?? "");
-        const [date, time] = dateTimeValue.split("T");
-        const capacity = Number(formData.get("capacity"));
-        const selectedBeanIds = beanIds.filter(
-            (beanId): beanId is number => beanId !== "",
-        );
-
-        if (!date || !time || !Number.isFinite(capacity) || capacity < 1) {
-            setFeedback({
-                type: "error",
-                message: "Enter a valid date, time, and capacity.",
-            });
-            return;
-        }
-
-        if (selectedBeanIds.length !== amountOfBeans) {
-            setFeedback({
-                type: "error",
-                message: "Choose a bean for every lineup position.",
-            });
-            return;
-        }
-
-        setSaving(true);
-        let createdTastingId: number | undefined;
-        let savedLineupCount = 0;
-
-        try {
-            const tasting = await tastingsApi.create({
-                hostId: user.id,
-                date,
-                time,
-                capacity,
-                cancelled: false,
-                keyStatus: "awaiting",
-            });
-            createdTastingId = tasting.id;
-
-            for (const [index, beanId] of selectedBeanIds.entries()) {
-                await tastingLineupsApi.create({
-                    tastingId: tasting.id,
-                    beanId,
-                    position: index + 1,
-                });
-                savedLineupCount += 1;
-            }
-
-            setFeedback({
-                type: "success",
-                message: "Tasting and lineup created successfully.",
-                tastingId: tasting.id,
-            });
-            form.reset();
-            setAmountOfBeans(1);
-            setBeanIds([""]);
-        } catch (err) {
-            const errorMessage =
-                err instanceof Error
-                    ? err.message
-                    : "Could not create the tasting.";
-            setFeedback({
-                type: "error",
-                message: createdTastingId
-                    ? `Tasting #${createdTastingId} was created, but only ${savedLineupCount} of ${selectedBeanIds.length} lineup beans were saved. ${errorMessage}`
-                    : errorMessage,
-                tastingId: createdTastingId,
-            });
-        } finally {
-            setSaving(false);
-        }
-    }
+  const {
+    availableBeans,
+    beansLoading,
+    beansError,
+    amountOfBeans,
+    beanIds,
+    saving,
+    feedback,
+    changeAmountOfBeans,
+    changeBean,
+    submit,
+  } = useCreateTasting();
 
     return (
         <div>
@@ -148,7 +32,7 @@ export function CreateTastingPage() {
                 alt="Row of coffee cups with coffee beans"
             />
 
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={(event) => void submit(event)}>
                 <div>
                     <label htmlFor="tastingTime">Datum en Tijd:</label>
                     <input
