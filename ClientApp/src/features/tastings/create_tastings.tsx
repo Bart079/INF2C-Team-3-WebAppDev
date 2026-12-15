@@ -50,6 +50,7 @@ export function CreateTastingPage() {
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        const form = event.currentTarget;
         setFeedback(null);
 
         if (!user) {
@@ -60,7 +61,7 @@ export function CreateTastingPage() {
             return;
         }
 
-        const formData = new FormData(event.currentTarget);
+        const formData = new FormData(form);
         const dateTimeValue = String(formData.get("tastingTime") ?? "");
         const [date, time] = dateTimeValue.split("T");
         const capacity = Number(formData.get("capacity"));
@@ -113,6 +114,9 @@ export function CreateTastingPage() {
                 message: "Tasting and lineup created successfully.",
                 tastingId: tasting.id,
             });
+            form.reset();
+            setAmountOfBeans(1);
+            setBeanIds([""]);
         } catch (err) {
             const errorMessage =
                 err instanceof Error

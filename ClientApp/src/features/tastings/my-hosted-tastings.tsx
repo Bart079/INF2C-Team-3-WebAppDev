@@ -94,10 +94,10 @@ export function MyHostedTastingsPage() {
     }
   }
 
-  async function cancelTasting(tastingId: number) {
+  async function cancelTasting(tastingId: number): Promise<boolean> {
     const tasting = data?.tastings.find((item) => item.id === tastingId);
     if (!user || !tasting || tasting.host.id !== user.id) {
-      return;
+      return false;
     }
 
     setCancellingTastingId(tastingId);
@@ -127,12 +127,14 @@ export function MyHostedTastingsPage() {
         type: "success",
         message: "Tasting cancelled.",
       });
+      return true;
     } catch (err) {
       setCancellationFeedback({
         type: "error",
         message:
           err instanceof Error ? err.message : "Could not cancel this tasting.",
       });
+      return false;
     } finally {
       setCancellingTastingId(null);
     }

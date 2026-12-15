@@ -31,9 +31,9 @@ export function TastingsPage() {
         message: string;
     } | null>(null);
 
-    async function handleSignup(tastingId: number) {
+    async function handleSignup(tastingId: number): Promise<boolean> {
         if (!user) {
-            return;
+            return false;
         }
 
         setSigningUpTastingId(tastingId);
@@ -54,6 +54,7 @@ export function TastingsPage() {
                     ? { ...current, signups: [...current.signups, signup] }
                     : current,
             );
+            return true;
         } catch (err) {
             setSignupFeedback((current) => ({
                 ...current,
@@ -64,15 +65,16 @@ export function TastingsPage() {
                             : "Could not sign up for this tasting.",
                 },
             }));
+            return false;
         } finally {
             setSigningUpTastingId(null);
         }
     }
 
-    async function handleConfirmKey(tastingId: number) {
+    async function handleConfirmKey(tastingId: number): Promise<boolean> {
         const tasting = tastings.find((item) => item.id === tastingId);
         if (!user || !hasRole(user, "committee") || !tasting) {
-            return;
+            return false;
         }
 
         setConfirmingKeyTastingId(tastingId);
@@ -104,6 +106,7 @@ export function TastingsPage() {
                       }
                     : current,
             );
+            return true;
         } catch (err) {
             setKeyFeedback((current) => ({
                 ...current,
@@ -112,15 +115,16 @@ export function TastingsPage() {
                         ? err.message
                         : "Could not confirm the key for this tasting.",
             }));
+            return false;
         } finally {
             setConfirmingKeyTastingId(null);
         }
     }
 
-    async function handleCancelTasting(tastingId: number) {
+    async function handleCancelTasting(tastingId: number): Promise<boolean> {
         const tasting = tastings.find((item) => item.id === tastingId);
         if (!user || !hasRole(user, "committee") || !tasting) {
-            return;
+            return false;
         }
 
         setCancellingTastingId(tastingId);
@@ -152,6 +156,7 @@ export function TastingsPage() {
                 type: "success",
                 message: "Tasting cancelled.",
             });
+            return true;
         } catch (err) {
             setCancellationFeedback({
                 type: "error",
@@ -160,6 +165,7 @@ export function TastingsPage() {
                         ? err.message
                         : "Could not cancel this tasting.",
             });
+            return false;
         } finally {
             setCancellingTastingId(null);
         }
