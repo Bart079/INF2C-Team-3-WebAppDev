@@ -9,13 +9,13 @@ export type UpcomingTastingsProps = {
   tastings: TastingWithLineups[];
   beans: TastingBean[];
   signups: TastingSignup[];
-  onSignup: (tastingId: number) => Promise<void>;
+  onSignup: (tastingId: number) => Promise<boolean>;
   signingUpTastingId: number | null;
   signupFeedback: Record<number, SignupFeedback>;
-  onConfirmKey: (tastingId: number) => Promise<void>;
+  onConfirmKey: (tastingId: number) => Promise<boolean>;
   confirmingKeyTastingId: number | null;
   keyFeedback: Record<number, string>;
-  onCancelTasting: (tastingId: number) => Promise<void>;
+  onCancelTasting: (tastingId: number) => Promise<boolean>;
   cancellingTastingId: number | null;
 };
 

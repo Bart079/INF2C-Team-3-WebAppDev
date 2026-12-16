@@ -54,6 +54,6 @@ export type HostedTastingCardProps = {
     tastingId: number,
     lineup: TastingLineupSaveItem[],
   ) => Promise<void>;
-  onCancelTasting: (tastingId: number) => Promise<void>;
+  onCancelTasting: (tastingId: number) => Promise<boolean>;
   cancellingTastingId: number | null;
 };

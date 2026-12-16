@@ -29,7 +29,7 @@ public class TastingLineupService : ITastingLineupService
         var lineups = await _lineups.GetAllAsync(
             lineup => lineup.Tasting,
             lineup => lineup.Bean);
-        return lineups.Select(ToDto).ToList();
+        return lineups.Select(TastingLineupMapper.ToDto).ToList();
     }
 
     public async Task<TastingLineupDto?> GetByIdAsync(int id)
@@ -38,15 +38,13 @@ public class TastingLineupService : ITastingLineupService
             id,
             lineup => lineup.Tasting,
             lineup => lineup.Bean);
-        return lineup is null ? null : ToDto(lineup);
+        return lineup is null ? null : TastingLineupMapper.ToDto(lineup);
     }
     
     public async Task<TastingLineupDto> CreateAsync(CreateTastingLineupDto dto)
     {
-        if (await _tastings.GetByIdAsync(dto.TastingId) is null)
-            throw new BadRequestException("TastingId does not exist.");
-        if (await _beans.GetByIdAsync(dto.BeanId) is null)
-            throw new BadRequestException("BeanId does not exist.");
+        await GetRequiredTastingAsync(dto.TastingId);
+        await GetRequiredBeanAsync(dto.BeanId);
 
         var existing = await _lineups.FindAsync(lineup =>
             lineup.TastingId == dto.TastingId &&
@@ -91,10 +89,8 @@ public class TastingLineupService : ITastingLineupService
         var lineup = await _lineups.GetByIdAsync(id);
         if (lineup is null) return null;
 
-        if (await _tastings.GetByIdAsync(dto.TastingId) is null)
-            throw new BadRequestException("TastingId does not exist.");
-        if (await _beans.GetByIdAsync(dto.BeanId) is null)
-            throw new BadRequestException("BeanId does not exist.");
+        await GetRequiredTastingAsync(dto.TastingId);
+        await GetRequiredBeanAsync(dto.BeanId);
 
         var existing = await _lineups.FindAsync(candidate =>
             candidate.Id != id &&
@@ -111,21 +107,19 @@ public class TastingLineupService : ITastingLineupService
         return await GetByIdAsync(lineup.Id);
     }
 
-    private static TastingLineupDto ToDto(TastingLineup lineup) => new()
+    private async Task<Tasting> GetRequiredTastingAsync(int tastingId)
     {
-        Id = lineup.Id,
-        Position = lineup.Position,
-        Tasting = TastingService.ToReferenceDto(lineup.Tasting),
-        Bean = ToBeanDto(lineup.Bean)
-    };
+        var tasting = await _tastings.GetByIdAsync(tastingId);
+        if (tasting is null)
+            throw new BadRequestException("TastingId does not exist.");
+        return tasting;
+    }
 
-    private static BeanDto ToBeanDto(Bean bean) => new()
+    private async Task<Bean> GetRequiredBeanAsync(int beanId)
     {
-        Id = bean.Id,
-        Name = bean.Name,
-        Roaster = bean.Roaster,
-        Origin = bean.Origin,
-        Roastlevel = bean.RoastLevel,
-        Freshnessweeks = bean.FreshnessWeeks
-    };
+        var bean = await _beans.GetByIdAsync(beanId);
+        if (bean is null)
+            throw new BadRequestException("BeanId does not exist.");
+        return bean;
+    }
 }
