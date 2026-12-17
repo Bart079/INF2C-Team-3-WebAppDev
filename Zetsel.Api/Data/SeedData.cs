@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Zetsel.Api.Models;
 
@@ -25,8 +24,6 @@ public static class SeedData
         }
 
         // 2. Members
-        var passwordHasher = new PasswordHasher<Member>();
-
         var testMembers = new[]
         {
             new Member { Username = "Bart", IsCommittee = true },
@@ -42,14 +39,21 @@ public static class SeedData
 
         foreach (var member in testMembers)
         {
-            if (!await context.Members.AnyAsync(m => m.Username == member.Username))
-            {
-                member.PasswordHash = passwordHasher.HashPassword(
-                    member,
-                    "ZetselTest123!"
-                );
+            var existingMember = await context.Members
+                .FirstOrDefaultAsync(m => m.Username == member.Username);
 
+            if (existingMember is null)
+            {
+                member.PasswordHash = BCrypt.Net.BCrypt.HashPassword("ZetselTest123!");
                 context.Members.Add(member);
+            }
+            else
+            {
+                existingMember.IsCommittee = member.IsCommittee;
+                if (existingMember.PasswordHash?.StartsWith("$2", StringComparison.Ordinal) != true)
+                {
+                    existingMember.PasswordHash = BCrypt.Net.BCrypt.HashPassword("ZetselTest123!");
+                }
             }
         }
 

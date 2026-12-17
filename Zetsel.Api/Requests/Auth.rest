@@ -1,0 +1,62 @@
+@baseUrl = http://localhost:5172
+
+### Register
+# Verwacht: 204 No Content (deze gebruikersnaam kan maar één keer nieuw worden geregistreerd).
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "les1-gollem",
+  "password": "youshallnotpass"
+}
+
+### Login
+# @name login
+# Verwacht: 200 OK met een JSON-body met een niet-lege "token".
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "les1-gollem",
+  "password": "youshallnotpass"
+}
+
+### Login with an incorrect password (401)
+# Verwacht: 401 Unauthorized; detail: "Invalid username or password."
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "les1-gollem",
+  "password": "wrong-password"
+}
+
+### Login with an unknown username (401)
+# Verwacht: dezelfde 401 en melding als bij een verkeerd wachtwoord.
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "unknown-user",
+  "password": "youshallnotpass"
+}
+
+### Register the same username again (409)
+# Verwacht: 409 Conflict; detail: "That username is taken."
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "les1-gollem",
+  "password": "youshallnotpass"
+}
+
+### Register with a password that is too short (400)
+# Verwacht: 400 Bad Request met een validatiefout voor Password (minimaal 8 tekens).
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "short-password-user",
+  "password": "short"
+}
