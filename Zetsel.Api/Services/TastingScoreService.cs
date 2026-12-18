@@ -10,15 +10,21 @@ public class TastingScoreService : ITastingScoreService
     private readonly IRepository<TastingScore> _scores;
     private readonly IRepository<TastingLineup> _lineups;
     private readonly IRepository<Member> _members;
+    private readonly IRepository<TastingSignup> _signups;
+    private readonly IRepository<Tasting> _tastings;
 
     public TastingScoreService(
         IRepository<TastingScore> scores,
         IRepository<TastingLineup> lineups,
-        IRepository<Member> members)
+        IRepository<Member> members,
+        IRepository<TastingSignup> signups,
+        IRepository<Tasting> tastings)
     {
         _scores = scores;
         _lineups = lineups;
         _members = members;
+        _signups = signups;
+        _tastings = tastings;
     }
 
     public async Task<List<TastingScoreDto>> GetAllAsync()
@@ -38,10 +44,50 @@ public class TastingScoreService : ITastingScoreService
         return score is null ? null : TastingScoreMapper.ToDto(score);
     }
 
+    public async Task<List<TastingScoreAverageDto>?> GetAveragesForTastingAsync(
+        int tastingId)
+    {
+        var tasting = await _tastings.GetByIdAsync(tastingId);
+        if (tasting is null)
+            return null;
+
+        var lineups = await _lineups.FindAsync(
+            lineup => lineup.TastingId == tastingId,
+            lineup => lineup.Bean);
+        var scores = await _scores.GetAllAsync();
+
+        return lineups
+            .OrderBy(lineup => lineup.Position)
+            .Select(lineup =>
+            {
+                var lineupScores = scores
+                    .Where(score => score.LineupId == lineup.Id)
+                    .ToList();
+
+                return new TastingScoreAverageDto
+                {
+                    TastingDate = tasting.Date,
+                    LineupId = lineup.Id,
+                    Position = lineup.Position,
+                    BeanId = lineup.BeanId,
+                    BeanName = lineup.Bean.Name,
+                    AveragePoints = lineupScores.Count == 0
+                        ? null
+                        : Math.Round(
+                            lineupScores.Average(score => (decimal)score.Points),
+                            2,
+                            MidpointRounding.AwayFromZero),
+                    ScoreCount = lineupScores.Count
+                };
+            })
+            .ToList();
+    }
+
     public async Task<TastingScoreDto> CreateAsync(CreateTastingScoreDto dto)
     {
-        await GetRequiredLineupAsync(dto.LineupId);
+        var lineup = await GetRequiredLineupAsync(dto.LineupId);
         await GetRequiredMemberAsync(dto.MemberId);
+        await RequireConfirmedSignupAsync(lineup.TastingId, dto.MemberId);
 
         var existing = await _scores.FindAsync(score =>
             score.LineupId == dto.LineupId &&
@@ -83,8 +129,9 @@ public class TastingScoreService : ITastingScoreService
         var score = await _scores.GetByIdAsync(id);
         if (score is null) return null;
 
-        await GetRequiredLineupAsync(dto.LineupId);
+        var lineup = await GetRequiredLineupAsync(dto.LineupId);
         await GetRequiredMemberAsync(dto.MemberId);
+        await RequireConfirmedSignupAsync(lineup.TastingId, dto.MemberId);
 
         var existing = await _scores.FindAsync(candidate =>
             candidate.Id != id &&
@@ -118,5 +165,16 @@ public class TastingScoreService : ITastingScoreService
         if (member is null)
             throw new BadRequestException("MemberId does not exist.");
         return member;
+    }
+
+    private async Task RequireConfirmedSignupAsync(int tastingId, int memberId)
+    {
+        var signups = await _signups.FindAsync(signup =>
+            signup.TastingId == tastingId &&
+            signup.MemberId == memberId &&
+            signup.Status == "confirmed");
+        if (signups.Count == 0)
+            throw new ConflictException(
+                "Only members with a confirmed signup can score a tasting.");
     }
 }

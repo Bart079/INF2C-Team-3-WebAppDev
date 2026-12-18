@@ -11,6 +11,17 @@ public record TastingScoreDto
     public MemberDto Member { get; init; } = null!;
 }
 
+public record TastingScoreAverageDto
+{
+    public DateOnly TastingDate { get; init; }
+    public int LineupId { get; init; }
+    public int Position { get; init; }
+    public int BeanId { get; init; }
+    public string BeanName { get; init; } = string.Empty;
+    public decimal? AveragePoints { get; init; }
+    public int ScoreCount { get; init; }
+}
+
 public record CreateTastingScoreDto
 {
     [Range(1, int.MaxValue, ErrorMessage = "LineupId must be greater than 0.")]

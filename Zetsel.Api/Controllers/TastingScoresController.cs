@@ -25,6 +25,15 @@ public class TastingScoresController : ControllerBase
         var score = await _scores.GetByIdAsync(id);
         return score is null ? NotFound() : Ok(score);
     }
+
+    [HttpGet("tasting/{tastingId:int}/averages")]
+    public async Task<ActionResult<List<TastingScoreAverageDto>>> GetAveragesForTasting(
+        int tastingId)
+    {
+        var averages = await _scores.GetAveragesForTastingAsync(tastingId);
+        return averages is null ? NotFound() : Ok(averages);
+    }
+
     [HttpPost]
     public async Task<ActionResult<TastingScoreDto>> Create(CreateTastingScoreDto dto)
     {

@@ -1,10 +1,36 @@
 @baseUrl = http://localhost:5172
 
+### STAP 1 - Schrijf Bart in voor tasting 10
+# In de seeddata is tasting 10 nog niet vol en is lineup 33 de eerste boon.
+# De API maakt de signup confirmed zolang er plek is.
+POST {{baseUrl}}/api/TastingSignups
+Content-Type: application/json
+
+{
+  "tastingId": 10,
+  "memberId": 1
+}
+
 ### Get all tasting scores
 GET {{baseUrl}}/api/TastingScores
 
 ### Get a tasting score by ID
 GET {{baseUrl}}/api/TastingScores/1
+
+### Get the calculated score averages for a tasting
+GET {{baseUrl}}/api/TastingScores/tasting/2/averages
+
+### FOUT - Member zonder bevestigde inschrijving mag niet scoren (verwacht 409 Conflict)
+# Bart (memberId 1) heeft geen bevestigde inschrijving voor tasting 2.
+POST {{baseUrl}}/api/TastingScores
+Content-Type: application/json
+
+{
+  "lineupId": 5,
+  "memberId": 1,
+  "points": 8,
+  "remark": "Test van score zonder bevestigde inschrijving"
+}
 
 ### FOUT - Dezelfde member scoort dezelfde lineup nogmaals (verwacht 409 ConflictException)
 # De combinatie uit score 1 bestaat al.
@@ -30,12 +56,13 @@ Content-Type: application/json
   "remark": "Duplicate update test"
 }
 
-### Create a tasting score
+### STAP 2 - Maak een score aan voor Bart op lineup 33
+# Voer stap 1 eerst uit. Als de signup of score al bestaat, geeft de API 409.
 POST {{baseUrl}}/api/TastingScores
 Content-Type: application/json
 
 {
-  "lineupId": 4,
+  "lineupId": 33,
   "memberId": 1,
   "points": 8,
   "remark": "Smooth taste with a chocolate finish"
